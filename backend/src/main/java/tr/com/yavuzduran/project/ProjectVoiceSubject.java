@@ -32,6 +32,11 @@ class ProjectVoiceSubject implements VoiceSubject {
 	}
 
 	@Override
+	public void lockForWrite(CurrentUser user, UUID id) {
+		projects.findLockedById(id).orElseThrow(() -> new NotFoundException("Proje bulunamadı"));
+	}
+
+	@Override
 	public void appendToDescription(UUID id, String block) {
 		projects.findById(id).ifPresent(p -> p.appendBlock(block));
 	}

@@ -133,7 +133,8 @@ public class ProjectService {
 		if (!user.isOfficeAdmin()) {
 			throw new ForbiddenException("Projeyi yalnızca ofis yöneticisi silebilir");
 		}
-		var project = get(id);
+		// lock: a parallel voice note or image upload waits, then finds the project gone
+		var project = projects.findLockedById(id).orElseThrow(() -> new NotFoundException("Proje bulunamadı"));
 		List<String> files = images.findByProjectIdOrderByPositionAscCreatedAtAsc(id)
 			.stream()
 			.map(ProjectImage::getPath)

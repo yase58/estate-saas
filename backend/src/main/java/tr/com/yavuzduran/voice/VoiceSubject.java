@@ -16,6 +16,13 @@ public interface VoiceSubject {
 	void checkAccess(CurrentUser user, UUID id);
 
 	/**
+	 * Like {@link #checkAccess} but locks the record's row until the transaction ends, so that a parallel delete
+	 * (which must lock the same row and then call {@code SubjectVoiceNoteService.deleteFor}) cannot leave an orphaned
+	 * note behind.
+	 */
+	void lockForWrite(CurrentUser user, UUID id);
+
+	/**
 	 * Appends a labelled block to the record's description, never changing existing text. Runs inside the record's
 	 * tenant from a background job, without a user; does nothing if the record is gone.
 	 */

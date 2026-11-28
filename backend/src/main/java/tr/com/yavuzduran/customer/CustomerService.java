@@ -90,6 +90,12 @@ public class CustomerService {
 			.toList();
 	}
 
+	/** Names of customers by id, without a visibility check (callers already checked the rows that refer to them). */
+	@Transactional(readOnly = true)
+	public Map<UUID, String> namesOf(java.util.Collection<UUID> ids) {
+		return customers.findAllById(ids).stream().collect(Collectors.toMap(Customer::getId, Customer::getFullName));
+	}
+
 	/** Quick status update from the note screen (#5). */
 	@Transactional
 	public CustomerResponse updateStatus(CurrentUser user, UUID id, Temperature temperature, int score) {
@@ -162,7 +168,9 @@ public class CustomerService {
 
 	@Transactional
 	public void delete(CurrentUser user, UUID id) {
-		customers.delete(visible(user, id));
+		var customer = visible(user, id);
+		events.publishEvent(new CustomerDeleting(id));
+		customers.delete(customer);
 	}
 
 	@Transactional(readOnly = true)

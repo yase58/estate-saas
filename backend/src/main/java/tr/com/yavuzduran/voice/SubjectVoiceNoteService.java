@@ -81,7 +81,7 @@ public class SubjectVoiceNoteService {
 		String extension = AudioTypes.extension(contentType);
 		AudioTypes.checkSize(size);
 		return tx.execute(s -> {
-			subject(type).checkAccess(user, subjectId);
+			subject(type).lockForWrite(user, subjectId);
 			var note = notes.save(new VoiceNote(type, subjectId, user.userId()));
 			String path = storage.save("audio", note.getId() + "." + extension, audio);
 			registerCleanupOnRollback(path);
@@ -93,6 +93,7 @@ public class SubjectVoiceNoteService {
 
 	public VoiceNoteResponse retry(CurrentUser user, SubjectType type, UUID subjectId, UUID id) {
 		return tx.execute(s -> {
+			subject(type).lockForWrite(user, subjectId);
 			var note = visible(user, type, subjectId, id);
 			if (!note.canRetry()) {
 				throw new BadRequestException(note.hasAudio() ? "Yalnızca başarısız kayıtlar yeniden denenebilir"

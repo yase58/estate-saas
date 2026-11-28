@@ -129,6 +129,24 @@ class ProjectVoiceAndPitchTest {
 	}
 
 	@Test
+	void notesAreOnlyReachedThroughTheirOwnProjectAndOffice() throws Exception {
+		String failed = upload(agent, "FAIL bekleyen");
+		await(failed, "FAILED");
+		mvc.perform(post("/projects/" + projectId + "/voice-notes/" + failed + "/retry").with(xsrf())
+			.cookie(outsider.accessCookie())).andExpect(status().isNotFound());
+		String other = JsonPath.read(mvc.perform(post("/projects").with(xsrf())
+			.cookie(admin.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"name\":\"Başka\",\"category\":\"LAND\"}")).andReturn().getResponse().getContentAsString(), "$.id");
+		mvc.perform(get("/projects/" + other + "/voice-notes/" + failed + "/audio").cookie(agent.accessCookie()))
+			.andExpect(status().isNotFound());
+		mvc.perform(post("/projects/" + other + "/voice-notes/" + failed + "/retry").with(xsrf())
+			.cookie(agent.accessCookie())).andExpect(status().isNotFound());
+		mvc.perform(get("/projects/" + projectId + "/voice-notes").cookie(agent.accessCookie()))
+			.andExpect(jsonPath("$[0].transcriptStatus").value("FAILED"));
+	}
+
+	@Test
 	void retentionRemovesOldRecordingsButKeepsTheText() throws Exception {
 		String id = upload(agent, "Eski kayıt");
 		await(id, "DONE");
@@ -187,6 +205,12 @@ class ProjectVoiceAndPitchTest {
 			.cookie(outsider.accessCookie())
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(body)).andExpect(status().isNotFound());
+		mvc.perform(delete("/pitch-templates/" + id).with(xsrf()).cookie(outsider.accessCookie()))
+			.andExpect(status().isNotFound());
+		mvc.perform(get("/pitch-templates").cookie(admin.accessCookie())).andExpect(jsonPath("$", hasSize(2)));
+		// the project lookup alone is isolated (outsider's own default template)
+		mvc.perform(get("/projects/" + projectId + "/pitch").cookie(outsider.accessCookie()))
+			.andExpect(status().isNotFound());
 		mvc.perform(delete("/pitch-templates/" + id).with(xsrf()).cookie(admin.accessCookie()))
 			.andExpect(status().isNoContent());
 		String last = JsonPath.<List<String>>read(mvc.perform(get("/pitch-templates").cookie(admin.accessCookie()))
