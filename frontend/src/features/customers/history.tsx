@@ -13,6 +13,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { VoiceNoteRecorder } from '@/features/voice/voice-note-recorder'
+import { uploadCustomerVoiceNote } from './voice-upload'
 import { interactionsQuery } from './api'
 import { formatDateTime, sourceLabel, type Interaction, type InteractionSource } from './format'
 
@@ -59,6 +60,7 @@ function AddNote({ customerId }: { customerId: string }) {
   const [body, setBody] = useState('')
   const [saving, setSaving] = useState(false)
   const refresh = useRefresh(customerId)
+  const queryClient = useQueryClient()
 
   async function save() {
     if (!body.trim()) return
@@ -78,7 +80,7 @@ function AddNote({ customerId }: { customerId: string }) {
 
   return (
     <div className="flex flex-col gap-3 rounded-xl border bg-card p-3">
-      <VoiceNoteRecorder customerId={customerId} />
+      <VoiceNoteRecorder onRecorded={(blob) => uploadCustomerVoiceNote(customerId, blob, queryClient)} />
       <p className="text-center text-sm text-muted-foreground">ya da yazın</p>
       <ToggleGroup
         type="single"

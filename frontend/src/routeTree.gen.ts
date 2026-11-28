@@ -15,6 +15,7 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppNoteRouteImport } from './routes/_app/note'
 import { Route as AppTasksRouteImport } from './routes/_app/tasks'
 import { Route as AppTeamRouteImport } from './routes/_app/team'
+import { Route as AppTemplatesRouteImport } from './routes/_app/templates'
 import { Route as AppCustomersIndexRouteImport } from './routes/_app/customers/index'
 import { Route as AppCustomersNewRouteImport } from './routes/_app/customers/new'
 import { Route as AppProjectsIndexRouteImport } from './routes/_app/projects/index'
@@ -51,6 +52,11 @@ const AppTasksRoute = AppTasksRouteImport.update({
 const AppTeamRoute = AppTeamRouteImport.update({
   id: '/team',
   path: '/team',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTemplatesRoute = AppTemplatesRouteImport.update({
+  id: '/templates',
+  path: '/templates',
   getParentRoute: () => AppRoute,
 } as any)
 const AppCustomersIndexRoute = AppCustomersIndexRouteImport.update({
@@ -104,6 +110,7 @@ export interface FileRoutesByFullPath {
   '/note': typeof AppNoteRoute
   '/tasks': typeof AppTasksRoute
   '/team': typeof AppTeamRoute
+  '/templates': typeof AppTemplatesRoute
   '/customers/new': typeof AppCustomersNewRoute
   '/projects/new': typeof AppProjectsNewRoute
   '/customers/': typeof AppCustomersIndexRoute
@@ -118,6 +125,7 @@ export interface FileRoutesByTo {
   '/note': typeof AppNoteRoute
   '/tasks': typeof AppTasksRoute
   '/team': typeof AppTeamRoute
+  '/templates': typeof AppTemplatesRoute
   '/': typeof AppIndexRoute
   '/customers/new': typeof AppCustomersNewRoute
   '/projects/new': typeof AppProjectsNewRoute
@@ -135,6 +143,7 @@ export interface FileRoutesById {
   '/_app/note': typeof AppNoteRoute
   '/_app/tasks': typeof AppTasksRoute
   '/_app/team': typeof AppTeamRoute
+  '/_app/templates': typeof AppTemplatesRoute
   '/_app/': typeof AppIndexRoute
   '/_app/customers/new': typeof AppCustomersNewRoute
   '/_app/projects/new': typeof AppProjectsNewRoute
@@ -153,6 +162,7 @@ export interface FileRouteTypes {
     | '/note'
     | '/tasks'
     | '/team'
+    | '/templates'
     | '/customers/new'
     | '/projects/new'
     | '/customers/'
@@ -167,6 +177,7 @@ export interface FileRouteTypes {
     | '/note'
     | '/tasks'
     | '/team'
+    | '/templates'
     | '/'
     | '/customers/new'
     | '/projects/new'
@@ -183,6 +194,7 @@ export interface FileRouteTypes {
     | '/_app/note'
     | '/_app/tasks'
     | '/_app/team'
+    | '/_app/templates'
     | '/_app/'
     | '/_app/customers/new'
     | '/_app/projects/new'
@@ -241,6 +253,13 @@ declare module '@tanstack/react-router' {
       path: '/team'
       fullPath: '/team'
       preLoaderRoute: typeof AppTeamRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/templates': {
+      id: '/_app/templates'
+      path: '/templates'
+      fullPath: '/templates'
+      preLoaderRoute: typeof AppTemplatesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/customers/': {
@@ -306,6 +325,7 @@ interface AppRouteChildren {
   AppNoteRoute: typeof AppNoteRoute
   AppTasksRoute: typeof AppTasksRoute
   AppTeamRoute: typeof AppTeamRoute
+  AppTemplatesRoute: typeof AppTemplatesRoute
   AppIndexRoute: typeof AppIndexRoute
   AppCustomersNewRoute: typeof AppCustomersNewRoute
   AppProjectsNewRoute: typeof AppProjectsNewRoute
@@ -321,6 +341,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppNoteRoute: AppNoteRoute,
   AppTasksRoute: AppTasksRoute,
   AppTeamRoute: AppTeamRoute,
+  AppTemplatesRoute: AppTemplatesRoute,
   AppIndexRoute: AppIndexRoute,
   AppCustomersNewRoute: AppCustomersNewRoute,
   AppProjectsNewRoute: AppProjectsNewRoute,

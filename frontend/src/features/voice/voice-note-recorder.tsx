@@ -1,8 +1,5 @@
 import { useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { MicIcon, SquareIcon, XIcon } from 'lucide-react'
-import { toast } from 'sonner'
-import { api, problemMessage } from '@/api/client'
 import { cn } from '@/lib/utils'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -10,12 +7,19 @@ import { Spinner } from '@/components/ui/spinner'
 import { formatDuration, useRecorder } from './use-recorder'
 
 /**
- * Tap to record, tap again to save. The recording is uploaded and transcribed on the server; the history shows it
- * as "being transcribed" until the text arrives.
+ * Tap to record, tap again to save. `onRecorded` uploads the recording (the server transcribes it in the
+ * background) and returns whether that worked.
  */
-export function VoiceNoteRecorder({ customerId, size = 'md' }: { customerId: string; size?: 'md' | 'lg' }) {
+export function VoiceNoteRecorder({
+  onRecorded,
+  size = 'md',
+  idleHint = 'Konuşmak için dokunun',
+}: {
+  onRecorded: (blob: Blob) => Promise<boolean>
+  size?: 'md' | 'lg'
+  idleHint?: string
+}) {
   const recorder = useRecorder()
-  const queryClient = useQueryClient()
   const [uploading, setUploading] = useState(false)
   const recording = recorder.state === 'recording'
 
@@ -23,25 +27,11 @@ export function VoiceNoteRecorder({ customerId, size = 'md' }: { customerId: str
     const blob = await recorder.stop()
     if (!blob) return
     setUploading(true)
-    const form = new FormData()
-    const ext = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm'
-    form.append('audio', blob, `not.${ext}`)
-    const { data, error } = await api.POST('/customers/{customerId}/interactions/voice', {
-      params: { path: { customerId } },
-      // openapi-fetch passes FormData through unchanged (multipart boundary set by the browser)
-      body: form as unknown as { audio: string },
-      bodySerializer: (body) => body as unknown as FormData,
-    })
-    setUploading(false)
-    if (!data) {
-      toast.error(problemMessage(error, 'Ses kaydı yüklenemedi. Tekrar deneyin.'))
-      return
+    try {
+      await onRecorded(blob)
+    } finally {
+      setUploading(false)
     }
-    toast.success('Sesli not kaydedildi, yazıya çevriliyor')
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['customers', 'detail', customerId] }),
-      queryClient.invalidateQueries({ queryKey: ['customers', 'list'] }),
-    ])
   }
 
   if (recorder.state === 'unsupported') {
@@ -82,7 +72,7 @@ export function VoiceNoteRecorder({ customerId, size = 'md' }: { customerId: str
           ? 'Yükleniyor…'
           : recording
             ? `Kaydediliyor ${formatDuration(recorder.seconds)}. Bitirmek için dokunun.`
-            : 'Konuşmak için dokunun'}
+            : idleHint}
       </p>
     </div>
   )

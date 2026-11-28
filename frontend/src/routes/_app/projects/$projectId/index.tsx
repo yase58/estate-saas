@@ -21,6 +21,8 @@ import { projectQuery } from '@/features/projects/api'
 import { ProjectDescriptionEditor } from '@/features/projects/description-editor'
 import { categoryLabel, formatDelivery, formatPriceRange, highlightLines } from '@/features/projects/format'
 import { Gallery } from '@/features/projects/gallery'
+import { PitchCard } from '@/features/pitch/pitch-card'
+import { SubjectVoiceNotes } from '@/features/voice/subject-voice-notes'
 
 export const Route = createFileRoute('/_app/projects/$projectId/')({
   loader: async ({ context, params }) => {
@@ -134,6 +136,13 @@ function ProjectPage() {
           İlgilenen müşteriler
         </Link>
       </Button>
+
+      <PitchCard project={p} />
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Projeyi anlatın</h2>
+        <SubjectVoiceNotes subject="projects" subjectId={p.id} />
+      </section>
 
       <ProjectDescriptionEditor key={p.updatedAt} project={p} />
 
