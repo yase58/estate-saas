@@ -64,6 +64,27 @@ public class CustomerService {
 		return toResponse(visible(user, id), ownerNames());
 	}
 
+	/** Customers among {@code ids} the caller may see (for summaries in other features). */
+	@Transactional(readOnly = true)
+	public List<Customer> visibleByIds(CurrentUser user, java.util.Collection<UUID> ids) {
+		if (ids.isEmpty()) {
+			return List.of();
+		}
+		return customers.findAllById(ids)
+			.stream()
+			.filter(c -> user.isOfficeAdmin() || c.getOwnerUserId().equals(user.userId()))
+			.toList();
+	}
+
+	/** Quick status update from the note screen (#5). */
+	@Transactional
+	public CustomerResponse updateStatus(CurrentUser user, UUID id, Temperature temperature, int score) {
+		var c = visible(user, id);
+		c.updateDetails(c.getFullName(), c.getPhone(), c.getEmail(), temperature, score, c.getBudgetMin(),
+				c.getBudgetMax(), c.getBudgetNote(), c.getDescription());
+		return toResponse(c, ownerNames());
+	}
+
 	/** For other features (interactions, tasks): the customer if the caller may see it, otherwise 404. */
 	@Transactional(readOnly = true)
 	public Customer get(CurrentUser user, UUID id) {

@@ -27,6 +27,7 @@ import tr.com.yavuzduran.customer.dto.CustomerRequest;
 import tr.com.yavuzduran.customer.dto.CustomerResponse;
 import tr.com.yavuzduran.customer.dto.DescriptionRequest;
 import tr.com.yavuzduran.customer.dto.PhoneCheckResponse;
+import tr.com.yavuzduran.customer.dto.StatusRequest;
 
 @RestController
 @RequestMapping("/customers")
@@ -89,6 +90,13 @@ class CustomerController {
 	CustomerResponse updateDescription(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID id,
 			@Valid @RequestBody DescriptionRequest request) {
 		return customers.updateDescription(user, id, request.description());
+	}
+
+	/** Temperature and score only (quick update from the note screen). */
+	@PutMapping("/{id}/status")
+	CustomerResponse updateStatus(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID id,
+			@Valid @RequestBody StatusRequest request) {
+		return customers.updateStatus(user, id, request.temperature(), request.score());
 	}
 
 	@DeleteMapping("/{id}")
