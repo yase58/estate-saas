@@ -53,6 +53,19 @@ class CustomerSearch {
 			where.append(" and array_position(c.tags, cast(:tag as String)) > 0");
 			params.put("tag", filter.tag().trim());
 		}
+		if (filter.anyOfTags() != null) {
+			if (filter.anyOfTags().isEmpty()) {
+				where.append(" and 1 = 0");
+			}
+			else {
+				var any = new StringBuilder();
+				for (int i = 0; i < filter.anyOfTags().size(); i++) {
+					any.append(i == 0 ? "" : " or ").append("array_position(c.tags, cast(:anyTag" + i + " as String)) > 0");
+					params.put("anyTag" + i, filter.anyOfTags().get(i));
+				}
+				where.append(" and (").append(any).append(")");
+			}
+		}
 		String query = filter.query() == null ? "" : filter.query().trim();
 		if (!query.isEmpty()) {
 			String digits = query.replaceAll("\\D", "");

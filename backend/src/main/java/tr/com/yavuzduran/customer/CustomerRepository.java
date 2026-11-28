@@ -19,4 +19,7 @@ interface CustomerRepository extends JpaRepository<Customer, UUID> {
 			+ "where c.tenant_id = :tenant and c.owner_user_id = :owner order by t", nativeQuery = true)
 	List<String> findTagsOfOwner(UUID tenant, UUID owner);
 
+	@Query("select c from Customer c where array_position(c.tags, cast(:tag as String)) > 0")
+	List<Customer> findByTag(String tag);
+
 }

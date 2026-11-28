@@ -28,6 +28,7 @@ import tr.com.yavuzduran.customer.dto.CustomerResponse;
 import tr.com.yavuzduran.customer.dto.DescriptionRequest;
 import tr.com.yavuzduran.customer.dto.PhoneCheckResponse;
 import tr.com.yavuzduran.customer.dto.StatusRequest;
+import tr.com.yavuzduran.project.ProjectCategory;
 
 @RestController
 @RequestMapping("/customers")
@@ -42,6 +43,7 @@ class CustomerController {
 	/**
 	 * @param q    name (fuzzy) or phone digits
 	 * @param temperature any of these statuses
+	 * @param projectCategory customers tagged with a project of this category
 	 * @param owner only for office admins: customers of one agent
 	 */
 	@GetMapping
@@ -49,10 +51,13 @@ class CustomerController {
 			@RequestParam(required = false) Set<Temperature> temperature,
 			@RequestParam(required = false) @Min(0) @Max(100) Integer minScore,
 			@RequestParam(required = false) @Min(0) @Max(100) Integer maxScore,
-			@RequestParam(required = false) String tag, @RequestParam(required = false) UUID owner,
+			@RequestParam(required = false) String tag,
+			@RequestParam(required = false) ProjectCategory projectCategory,
+			@RequestParam(required = false) UUID owner,
 			@RequestParam(defaultValue = "0") @Min(0) int page,
 			@RequestParam(defaultValue = "30") @Min(1) @Max(100) int size) {
-		return customers.search(user, new CustomerFilter(q, temperature, minScore, maxScore, tag, owner), page, size);
+		return customers.search(user, new CustomerFilter(q, temperature, minScore, maxScore, tag, null, owner),
+				projectCategory, page, size);
 	}
 
 	@GetMapping("/tags")

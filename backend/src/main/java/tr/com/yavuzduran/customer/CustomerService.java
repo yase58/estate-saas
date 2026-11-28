@@ -10,6 +10,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +23,9 @@ import tr.com.yavuzduran.customer.dto.CustomerListResponse;
 import tr.com.yavuzduran.customer.dto.CustomerRequest;
 import tr.com.yavuzduran.customer.dto.CustomerResponse;
 import tr.com.yavuzduran.customer.dto.PhoneCheckResponse;
+import tr.com.yavuzduran.project.ProjectCategory;
+import tr.com.yavuzduran.project.ProjectRenamed;
+import tr.com.yavuzduran.project.ProjectService;
 import tr.com.yavuzduran.tenant.TenantContext;
 import tr.com.yavuzduran.user.User;
 import tr.com.yavuzduran.user.UserService;
@@ -45,8 +49,11 @@ public class CustomerService {
 
 	private final ApplicationEventPublisher events;
 
+	private final ProjectService projects;
+
 	CustomerService(CustomerRepository customers, CustomerSearch search, UserService users, PhoneNumbers phones,
-			ApplicationEventPublisher events) {
+			ApplicationEventPublisher events, ProjectService projects) {
+		this.projects = projects;
 		this.customers = customers;
 		this.search = search;
 		this.users = users;
@@ -55,9 +62,11 @@ public class CustomerService {
 	}
 
 	@Transactional(readOnly = true)
-	public CustomerListResponse search(CurrentUser user, CustomerFilter filter, int page, int size) {
+	public CustomerListResponse search(CurrentUser user, CustomerFilter filter, ProjectCategory projectCategory,
+			int page, int size) {
 		var scoped = new CustomerFilter(filter.query(), filter.temperatures(), filter.minScore(), filter.maxScore(),
-				filter.tag(), user.isOfficeAdmin() ? filter.ownerUserId() : user.userId());
+				filter.tag(), projectCategory == null ? null : projects.names(projectCategory),
+				user.isOfficeAdmin() ? filter.ownerUserId() : user.userId());
 		var result = search.search(scoped, page, size);
 		var names = ownerNames();
 		return new CustomerListResponse(result.items().stream().map(c -> toResponse(c, names)).toList(), result.total(), page,
@@ -139,6 +148,14 @@ public class CustomerService {
 		var c = customers.findById(customerId).orElseThrow(() -> new NotFoundException("Müşteri bulunamadı"));
 		String current = c.getDescription();
 		c.replaceDescription(current.isBlank() ? block : current.stripTrailing() + "\n\n" + block);
+	}
+
+	/** A renamed project keeps its interested customers: their tag follows the new name (all agents' customers). */
+	@EventListener
+	void onProjectRenamed(ProjectRenamed event) {
+		for (Customer c : customers.findByTag(event.oldName())) {
+			c.replaceTags(normalizeTags(c.getTags().stream().map(t -> t.equals(event.oldName()) ? event.newName() : t).toList()));
+		}
 	}
 
 	@Transactional
