@@ -1,7 +1,8 @@
 # Production stack — deployed on Coolify as a "Docker Compose" resource.
 # Assign the public domain to the `frontend` service in Coolify; it serves the
 # SPA and proxies /api to the backend, so the browser only talks to one origin.
-# Set POSTGRES_PASSWORD and APP_JWT_SECRET in Coolify's environment variables.
+# Set POSTGRES_PASSWORD, APP_DB_PASSWORD, APP_JWT_SECRET and the APP_BOOTSTRAP_* values in Coolify's
+# environment variables (see .env.example and docs/deployment.md).
 services:
   postgres:
     image: postgres:18-alpine
@@ -27,10 +28,16 @@ services:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-estate}
-      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-estate}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-estate}
+      # Flyway migrates as the owner; the app connects as estate_app (created by the first migration)
+      DB_OWNER_USER: ${POSTGRES_USER:-estate}
+      DB_OWNER_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?APP_DB_PASSWORD is required}
       APP_JWT_SECRET: ${APP_JWT_SECRET:?APP_JWT_SECRET is required}
+      APP_BOOTSTRAP_OFFICE_NAME: ${APP_BOOTSTRAP_OFFICE_NAME:-}
+      APP_BOOTSTRAP_ADMIN_EMAIL: ${APP_BOOTSTRAP_ADMIN_EMAIL:-}
+      APP_BOOTSTRAP_ADMIN_PASSWORD: ${APP_BOOTSTRAP_ADMIN_PASSWORD:-}
+      APP_BOOTSTRAP_ADMIN_NAME: ${APP_BOOTSTRAP_ADMIN_NAME:-Ofis Yöneticisi}
       APP_STORAGE_DIR: /data/storage
     volumes:
       - storage:/data/storage

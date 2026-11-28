@@ -4,6 +4,20 @@ spring:
   threads:
     virtual:
       enabled: true
+  # The application connects as estate_app (no superuser, NOBYPASSRLS — ADR-0003).
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/estate}
+    username: estate_app
+    password: ${APP_DB_PASSWORD}
+  # Flyway migrates as the schema owner and creates/updates the estate_app role with APP_DB_PASSWORD.
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    url: ${spring.datasource.url}
+    user: ${DB_OWNER_USER:estate}
+    password: ${DB_OWNER_PASSWORD}
+    placeholders:
+      app_db_password: ${spring.datasource.password}
   jpa:
     open-in-view: false
     hibernate:
@@ -12,15 +26,15 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
-  flyway:
-    enabled: true
-    locations: classpath:db/migration
   servlet:
     multipart:
       max-file-size: 50MB
       max-request-size: 60MB
   jackson:
     time-zone: UTC
+  mvc:
+    problemdetails:
+      enabled: true
 
 server:
   forward-headers-strategy: framework
@@ -37,13 +51,31 @@ management:
       probes:
         enabled: true
 
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: false
+
 jobrunr:
   background-job-server:
     enabled: true
   dashboard:
     enabled: false
+  database:
+    table-prefix: jobrunr.
 
 app:
   timezone: Europe/Istanbul
   default-region: TR
   storage-dir: ${APP_STORAGE_DIR:./storage}
+  auth:
+    jwt-secret: ${APP_JWT_SECRET:}
+    access-token-ttl: 15m
+    refresh-token-ttl: 30d
+    cookie-secure: true
+  bootstrap:
+    office-name: ${APP_BOOTSTRAP_OFFICE_NAME:}
+    admin-email: ${APP_BOOTSTRAP_ADMIN_EMAIL:}
+    admin-password: ${APP_BOOTSTRAP_ADMIN_PASSWORD:}
+    admin-name: ${APP_BOOTSTRAP_ADMIN_NAME:Ofis Yöneticisi}

@@ -1,0 +1,50 @@
+package tr.com.yavuzduran.auth;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+
+@Configuration(proxyBeanMethods = false)
+@EnableMethodSecurity
+class SecurityConfig {
+
+	@Bean
+	SecurityFilterChain securityFilterChain(HttpSecurity http, TokenService tokens) {
+		// Double-submit cookie: the SPA reads XSRF-TOKEN (path "/" so every page sees it) and echoes it in
+		// X-XSRF-TOKEN on state-changing requests.
+		var csrfTokens = CookieCsrfTokenRepository.withHttpOnlyFalse();
+		csrfTokens.setCookiePath("/");
+		csrfTokens.setCookieCustomizer(c -> c.sameSite("Lax"));
+		http.csrf(csrf -> csrf.csrfTokenRepository(csrfTokens).spa())
+			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+			.httpBasic(b -> b.disable())
+			.formLogin(f -> f.disable())
+			.logout(l -> l.disable())
+			.requestCache(c -> c.disable())
+			.authorizeHttpRequests(auth -> auth
+				.requestMatchers("/auth/csrf", "/auth/login", "/auth/refresh", "/auth/logout").permitAll()
+				.requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
+				.requestMatchers("/v3/api-docs", "/v3/api-docs/**").permitAll()
+				.requestMatchers("/error").permitAll()
+				.anyRequest().authenticated())
+			.exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+			.addFilterBefore(new CookieAuthenticationFilter(tokens), UsernamePasswordAuthenticationFilter.class);
+		return http.build();
+	}
+
+	/** bcrypt by default; the delegating encoder keeps hashes upgradable ({@code {bcrypt}...}). */
+	@Bean
+	PasswordEncoder passwordEncoder() {
+		return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+	}
+
+}

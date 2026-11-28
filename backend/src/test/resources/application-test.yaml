@@ -1,0 +1,11 @@
+app:
+  auth:
+    jwt-secret: dGVzdC1vbmx5LXNlY3JldC0zMi1ieXRlcy1sb25nLWtleSE=
+    cookie-secure: false
+  bootstrap:
+    office-name: Test Ofis
+    admin-email: admin@test.local
+    admin-password: admin12345
+jobrunr:
+  background-job-server:
+    poll-interval-in-seconds: 5

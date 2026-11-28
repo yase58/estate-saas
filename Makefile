@@ -37,5 +37,5 @@ frontend-check: ## Lint, type-check and build the frontend
 
 check: backend-test frontend-check ## Everything that must pass before a commit
 
-prod-up:       ## Run the production compose stack locally (needs POSTGRES_PASSWORD, APP_JWT_SECRET)
+prod-up:       ## Run the production compose stack locally (needs POSTGRES_PASSWORD, APP_DB_PASSWORD, APP_JWT_SECRET)
 	docker compose up --build

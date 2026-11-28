@@ -51,7 +51,7 @@ Makefile             Entry point for all dev commands
 | Frontend lint + type-check + build | `make frontend-check` |
 | Everything required before a commit | `make check` |
 | Wipe the dev database | `make db-reset` (destroys data — ask first) |
-| Run the production compose locally | `POSTGRES_PASSWORD=… APP_JWT_SECRET=… make prod-up` |
+| Run the production compose locally | `POSTGRES_PASSWORD=… APP_DB_PASSWORD=… APP_JWT_SECRET=… make prod-up` |
 
 - Backend runs `spring-boot:run` with devtools in the container; after Java changes, `docker compose -f compose.dev.yaml restart backend`
   (or let the IDE compile into `backend/target/classes` for a devtools restart).
@@ -63,7 +63,7 @@ Before every commit: `make backend-test` for backend changes, `make frontend-che
 ## Backend conventions
 
 - **Package by feature** under `tr.com.yavuzduran`: `customer`, `interaction`, `task`, `project`, `listing`,
-  `inquiry`, `matching`, `importing`, `tenant`, `auth`, `storage`, `stt`, `common`. Inside a feature:
+  `inquiry`, `matching`, `importing`, `tenant`, `auth`, `user`, `storage`, `stt`, `common`. Inside a feature:
   `XController`, `XService`, `XRepository`, `X` (entity), `dto/` (records). Features talk to each other through
   services, never another feature's repository.
 - **REST:** all endpoints under `/api` (servlet context path), resources plural (`/customers/{id}/interactions`).
@@ -75,8 +75,17 @@ Before every commit: `make backend-test` for backend changes, `make frontend-che
   via libphonenumber.
 - **No Lombok.** Use records for DTOs, plain classes for entities.
 - **Background work** (transcription, imports, scheduled reminders) goes through JobRunr, never `new Thread`/`@Async`.
-- **Tests:** JUnit 5 + Testcontainers PostgreSQL (`TestcontainersConfiguration`). Every tenant-owned feature needs
-  a test proving tenant A cannot read or modify tenant B's rows.
+- **Tenancy plumbing** (`tenant` package): tenant-owned entities extend `TenantEntity` (`@TenantId`); the tenant is
+  bound per request from the access token (`TenantContext`, a `ScopedValue`) and written to the connection as
+  `app.tenant_id` on every pool checkout, which the RLS policies read. Background jobs are `TenantJobRequest` +
+  `TenantJobHandler`, enqueued with `TenantJobs`. Code that must run before a tenant is known (login, bootstrap)
+  uses narrow `SECURITY DEFINER` SQL functions, never a bypass role.
+- **Access inside an office:** take `@AuthenticationPrincipal CurrentUser` in controllers and pass it to services;
+  services return 404 (`NotFoundException`) for rows the caller may not see.
+- **Tests:** JUnit 5 + Testcontainers PostgreSQL, annotate with `@IntegrationTest` and use `Fixtures`
+  (offices, users, logged-in cookies, `xsrf()`). The app connects as `estate_app` in tests too, so RLS is real.
+  Every tenant-owned feature needs a test proving tenant A cannot read or modify tenant B's rows and, for
+  agent-owned rows, that another agent of the same office gets 404.
 
 ## Frontend conventions
 

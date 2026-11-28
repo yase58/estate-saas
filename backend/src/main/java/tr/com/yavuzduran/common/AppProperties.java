@@ -1,0 +1,35 @@
+package tr.com.yavuzduran.common;
+
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.ZoneId;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
+
+/** Application settings under the {@code app.*} prefix. */
+@ConfigurationProperties("app")
+public record AppProperties(
+		@DefaultValue("Europe/Istanbul") ZoneId timezone,
+		@DefaultValue("TR") String defaultRegion,
+		@DefaultValue("./storage") Path storageDir,
+		@DefaultValue Auth auth,
+		@DefaultValue Bootstrap bootstrap) {
+
+	/**
+	 * @param jwtSecret       Base64-encoded HMAC secret, at least 256 bits
+	 * @param cookieSecure    adds the {@code Secure} attribute to auth cookies (off only for plain-http dev)
+	 */
+	public record Auth(
+			String jwtSecret,
+			@DefaultValue("15m") Duration accessTokenTtl,
+			@DefaultValue("30d") Duration refreshTokenTtl,
+			@DefaultValue("true") boolean cookieSecure) {
+	}
+
+	/** First office and its admin, created on start-up when the database has no tenant yet. */
+	public record Bootstrap(String officeName, String adminEmail, String adminPassword,
+			@DefaultValue("Ofis Yöneticisi") String adminName) {
+	}
+
+}

@@ -1,13 +1,27 @@
+# Local development (compose.dev.yaml). Never use these values in production.
 spring:
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:5432/estate
-    username: estate
+    password: estate_app
+  flyway:
+    user: estate
     password: estate
 
 jobrunr:
   dashboard:
     enabled: true
     port: 8000
+
+app:
+  auth:
+    # dev-only secret (base64 of 32 bytes)
+    jwt-secret: ZGV2LW9ubHktc2VjcmV0LWRvLW5vdC11c2UtaW4tcHJvZCE=
+    cookie-secure: false
+  bootstrap:
+    office-name: Demo Emlak
+    admin-email: admin@demo.local
+    admin-password: admin12345
+    admin-name: Demo Yönetici
 
 logging:
   level:
