@@ -26,12 +26,12 @@ public class PhoneNumbers {
 		try {
 			var number = UTIL.parse(raw, defaultRegion);
 			if (!UTIL.isValidNumber(number)) {
-				throw new IllegalArgumentException("Geçersiz telefon numarası: " + raw);
+				throw new BadRequestException("Geçersiz telefon numarası: " + raw);
 			}
 			return UTIL.format(number, PhoneNumberFormat.E164);
 		}
 		catch (NumberParseException ex) {
-			throw new IllegalArgumentException("Geçersiz telefon numarası: " + raw, ex);
+			throw new BadRequestException("Geçersiz telefon numarası: " + raw, ex);
 		}
 	}
 

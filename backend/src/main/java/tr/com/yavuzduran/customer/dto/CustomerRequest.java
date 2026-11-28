@@ -1,6 +1,7 @@
 package tr.com.yavuzduran.customer.dto;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.validation.constraints.DecimalMin;
@@ -29,5 +30,6 @@ public record CustomerRequest(
 		@DecimalMin("0") @Digits(integer = 13, fraction = 2) BigDecimal budgetMax,
 		@Size(max = 1000) String budgetNote,
 		@Size(max = 100_000) String description,
+		@Size(max = 20) List<@NotBlank @Size(max = 60) String> tags,
 		UUID ownerUserId) {
 }

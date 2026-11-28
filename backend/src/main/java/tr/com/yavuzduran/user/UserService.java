@@ -10,6 +10,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import tr.com.yavuzduran.common.BadRequestException;
 import tr.com.yavuzduran.common.ConflictException;
 import tr.com.yavuzduran.common.NotFoundException;
 
@@ -57,7 +58,7 @@ public class UserService {
 	@Transactional
 	public User create(String email, String fullName, Role role, String rawPassword) {
 		if (role == Role.SUPER_ADMIN) {
-			throw new IllegalArgumentException("Bu rol ofis içinden atanamaz");
+			throw new BadRequestException("Bu rol ofis içinden atanamaz");
 		}
 		try {
 			return users.saveAndFlush(new User(email, passwordEncoder.encode(rawPassword), fullName, role));
@@ -70,13 +71,13 @@ public class UserService {
 	@Transactional
 	public User update(UUID id, String fullName, Role role, boolean active) {
 		if (role == Role.SUPER_ADMIN) {
-			throw new IllegalArgumentException("Bu rol ofis içinden atanamaz");
+			throw new BadRequestException("Bu rol ofis içinden atanamaz");
 		}
 		User user = get(id);
 		boolean losesAdmin = user.getRole() == Role.TENANT_ADMIN && user.isActive()
 				&& (role != Role.TENANT_ADMIN || !active);
 		if (losesAdmin && users.countByRoleAndActiveTrue(Role.TENANT_ADMIN) <= 1) {
-			throw new IllegalArgumentException("Ofiste en az bir aktif ofis yöneticisi kalmalı");
+			throw new BadRequestException("Ofiste en az bir aktif ofis yöneticisi kalmalı");
 		}
 		boolean accessChanged = user.getRole() != role || user.isActive() != active;
 		user.update(fullName, role, active);

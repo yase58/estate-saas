@@ -2,6 +2,8 @@ package tr.com.yavuzduran.customer;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -10,6 +12,10 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import tr.com.yavuzduran.common.BadRequestException;
 import tr.com.yavuzduran.tenant.TenantEntity;
 
 @Entity
@@ -47,6 +53,10 @@ public class Customer extends TenantEntity {
 
 	@Column(name = "last_contact_at")
 	private Instant lastContactAt;
+
+	@JdbcTypeCode(SqlTypes.ARRAY)
+	@Column(nullable = false, columnDefinition = "text[]")
+	private List<String> tags = new ArrayList<>();
 
 	protected Customer() {
 	}
@@ -100,6 +110,25 @@ public class Customer extends TenantEntity {
 		return lastContactAt;
 	}
 
+	public List<String> getTags() {
+		return List.copyOf(tags);
+	}
+
+	public void replaceTags(List<String> tags) {
+		this.tags = new ArrayList<>(tags);
+	}
+
+	public void replaceDescription(String description) {
+		this.description = description == null ? "" : description;
+	}
+
+	/** Records a contact; never moves the date backwards. */
+	public void touchContact(Instant at) {
+		if (lastContactAt == null || at.isAfter(lastContactAt)) {
+			lastContactAt = at;
+		}
+	}
+
 	public void assignTo(UUID ownerUserId) {
 		this.ownerUserId = ownerUserId;
 	}
@@ -107,7 +136,7 @@ public class Customer extends TenantEntity {
 	public void updateDetails(String fullName, String phone, String email, Temperature temperature, int score,
 			BigDecimal budgetMin, BigDecimal budgetMax, String budgetNote, String description) {
 		if (budgetMin != null && budgetMax != null && budgetMin.compareTo(budgetMax) > 0) {
-			throw new IllegalArgumentException("En düşük bütçe en yüksek bütçeden büyük olamaz");
+			throw new BadRequestException("En düşük bütçe en yüksek bütçeden büyük olamaz");
 		}
 		this.fullName = fullName;
 		this.phone = phone;

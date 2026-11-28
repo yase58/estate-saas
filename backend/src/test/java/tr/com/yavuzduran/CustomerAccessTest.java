@@ -62,7 +62,7 @@ class CustomerAccessTest {
 			.andExpect(jsonPath("$.ownerUserId").value(agentA1.id().toString()));
 		mvc.perform(get("/customers/" + customerId).cookie(adminA.accessCookie())).andExpect(status().isOk());
 		mvc.perform(get("/customers").cookie(adminA.accessCookie()))
-			.andExpect(jsonPath("$[?(@.id == '" + customerId + "')]").isNotEmpty());
+			.andExpect(jsonPath("$.items[?(@.id == '" + customerId + "')]").isNotEmpty());
 	}
 
 	@Test
@@ -74,7 +74,7 @@ class CustomerAccessTest {
 			.content(body("Değişti", null, null))).andExpect(status().isNotFound());
 		mvc.perform(delete("/customers/" + customerId).with(xsrf()).cookie(agentA2.accessCookie()))
 			.andExpect(status().isNotFound());
-		mvc.perform(get("/customers").cookie(agentA2.accessCookie())).andExpect(jsonPath("$").isEmpty());
+		mvc.perform(get("/customers").cookie(agentA2.accessCookie())).andExpect(jsonPath("$.items").isEmpty());
 	}
 
 	@Test
@@ -87,7 +87,7 @@ class CustomerAccessTest {
 		mvc.perform(delete("/customers/" + customerId).with(xsrf()).cookie(adminB.accessCookie()))
 			.andExpect(status().isNotFound());
 		mvc.perform(get("/customers").cookie(adminB.accessCookie()))
-			.andExpect(jsonPath("$[?(@.id == '" + customerId + "')]").isEmpty());
+			.andExpect(jsonPath("$.items[?(@.id == '" + customerId + "')]").isEmpty());
 		// still intact for its owner
 		mvc.perform(get("/customers/" + customerId).cookie(agentA1.accessCookie()))
 			.andExpect(jsonPath("$.fullName").value("Ayşe Yılmaz"));

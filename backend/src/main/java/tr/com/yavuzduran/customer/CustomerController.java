@@ -1,9 +1,12 @@
 package tr.com.yavuzduran.customer;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -14,12 +17,16 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import tr.com.yavuzduran.auth.CurrentUser;
+import tr.com.yavuzduran.customer.dto.CustomerPage;
 import tr.com.yavuzduran.customer.dto.CustomerRequest;
 import tr.com.yavuzduran.customer.dto.CustomerResponse;
+import tr.com.yavuzduran.customer.dto.DescriptionRequest;
+import tr.com.yavuzduran.customer.dto.PhoneCheckResponse;
 
 @RestController
 @RequestMapping("/customers")
@@ -31,26 +38,57 @@ class CustomerController {
 		this.customers = customers;
 	}
 
+	/**
+	 * @param q    name (fuzzy) or phone digits
+	 * @param temperature any of these statuses
+	 * @param owner only for office admins: customers of one agent
+	 */
 	@GetMapping
-	List<CustomerResponse> list(@AuthenticationPrincipal CurrentUser user) {
-		return customers.list(user).stream().map(CustomerResponse::of).toList();
+	CustomerPage list(@AuthenticationPrincipal CurrentUser user, @RequestParam(required = false) String q,
+			@RequestParam(required = false) Set<Temperature> temperature,
+			@RequestParam(required = false) @Min(0) @Max(100) Integer minScore,
+			@RequestParam(required = false) @Min(0) @Max(100) Integer maxScore,
+			@RequestParam(required = false) String tag, @RequestParam(required = false) UUID owner,
+			@RequestParam(defaultValue = "0") @Min(0) int page,
+			@RequestParam(defaultValue = "30") @Min(1) @Max(100) int size) {
+		return customers.search(user, new CustomerFilter(q, temperature, minScore, maxScore, tag, owner), page, size);
+	}
+
+	@GetMapping("/tags")
+	List<String> tags(@AuthenticationPrincipal CurrentUser user) {
+		return customers.tags(user);
+	}
+
+	@GetMapping("/phone-check")
+	PhoneCheckResponse phoneCheck(@AuthenticationPrincipal CurrentUser user, @RequestParam String phone,
+			@RequestParam(required = false) UUID exclude) {
+		return customers.checkPhone(user, phone, exclude);
 	}
 
 	@GetMapping("/{id}")
 	CustomerResponse get(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID id) {
-		return CustomerResponse.of(customers.get(user, id));
+		return customers.getResponse(user, id);
 	}
 
+	/** @param allowDuplicatePhone save even if another customer of the office has this phone (409 otherwise) */
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
-	CustomerResponse create(@AuthenticationPrincipal CurrentUser user, @Valid @RequestBody CustomerRequest request) {
-		return CustomerResponse.of(customers.create(user, request));
+	CustomerResponse create(@AuthenticationPrincipal CurrentUser user, @Valid @RequestBody CustomerRequest request,
+			@RequestParam(defaultValue = "false") boolean allowDuplicatePhone) {
+		return customers.create(user, request, allowDuplicatePhone);
 	}
 
 	@PutMapping("/{id}")
 	CustomerResponse update(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID id,
-			@Valid @RequestBody CustomerRequest request) {
-		return CustomerResponse.of(customers.update(user, id, request));
+			@Valid @RequestBody CustomerRequest request,
+			@RequestParam(defaultValue = "false") boolean allowDuplicatePhone) {
+		return customers.update(user, id, request, allowDuplicatePhone);
+	}
+
+	@PutMapping("/{id}/description")
+	CustomerResponse updateDescription(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID id,
+			@Valid @RequestBody DescriptionRequest request) {
+		return customers.updateDescription(user, id, request.description());
 	}
 
 	@DeleteMapping("/{id}")

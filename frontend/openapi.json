@@ -94,15 +94,88 @@
     "/customers" : {
       "get" : {
         "operationId" : "list_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "temperature",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "COLD", "WARM", "HOT", "POSITIVE", "PASSIVE" ]
+            },
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "minScore",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "maxScore",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "tag",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "owner",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 30,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/CustomerResponse"
-                  }
+                  "$ref" : "#/components/schemas/CustomerPage"
                 }
               }
             },
@@ -113,6 +186,15 @@
       },
       "post" : {
         "operationId" : "create_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "allowDuplicatePhone",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -136,6 +218,171 @@
           }
         },
         "tags" : [ "customer-controller" ]
+      }
+    },
+    "/customers/phone-check" : {
+      "get" : {
+        "operationId" : "phoneCheck",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "phone",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "exclude",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhoneCheckResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      }
+    },
+    "/customers/tags" : {
+      "get" : {
+        "operationId" : "tags",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      }
+    },
+    "/customers/{customerId}/interactions" : {
+      "get" : {
+        "operationId" : "list_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "customerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/InteractionResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "interaction-controller" ]
+      },
+      "post" : {
+        "operationId" : "add",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "customerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InteractionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InteractionResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "interaction-controller" ]
+      }
+    },
+    "/customers/{customerId}/interactions/{id}" : {
+      "put" : {
+        "operationId" : "correct",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "customerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InteractionUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InteractionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "interaction-controller" ]
       }
     },
     "/customers/{id}" : {
@@ -192,12 +439,57 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "in" : "query",
+          "name" : "allowDuplicatePhone",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/CustomerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      }
+    },
+    "/customers/{id}/description" : {
+      "put" : {
+        "operationId" : "updateDescription",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DescriptionRequest"
               }
             }
           },
@@ -361,6 +653,29 @@
         },
         "required" : [ "email", "fullName", "password", "role" ]
       },
+      "CustomerPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CustomerResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "CustomerRequest" : {
         "type" : "object",
         "properties" : {
@@ -408,6 +723,16 @@
             "maximum" : 100,
             "minimum" : 0
           },
+          "tags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 60,
+              "minLength" : 0
+            },
+            "maxItems" : 20,
+            "minItems" : 0
+          },
           "temperature" : {
             "type" : "string",
             "enum" : [ "COLD", "WARM", "HOT", "POSITIVE", "PASSIVE" ]
@@ -448,6 +773,9 @@
             "type" : [ "string", "null" ],
             "format" : "date-time"
           },
+          "ownerName" : {
+            "type" : [ "string", "null" ]
+          },
           "ownerUserId" : {
             "type" : "string",
             "format" : "uuid"
@@ -459,6 +787,12 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "tags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
           "temperature" : {
             "type" : "string",
             "enum" : [ "COLD", "WARM", "HOT", "POSITIVE", "PASSIVE" ]
@@ -468,7 +802,88 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "budgetMax", "budgetMin", "budgetNote", "createdAt", "description", "email", "fullName", "id", "lastContactAt", "ownerUserId", "phone", "score", "temperature", "updatedAt" ]
+        "required" : [ "budgetMax", "budgetMin", "budgetNote", "createdAt", "description", "email", "fullName", "id", "lastContactAt", "ownerName", "ownerUserId", "phone", "score", "tags", "temperature", "updatedAt" ]
+      },
+      "DescriptionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "description" : {
+            "type" : "string",
+            "maxLength" : 100000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "description" ]
+      },
+      "InteractionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string",
+            "maxLength" : 20000,
+            "minLength" : 0
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "TEXT", "VOICE", "CALL", "MEETING", "WHATSAPP", "IMPORT" ]
+          }
+        },
+        "required" : [ "body", "source" ]
+      },
+      "InteractionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "authorName" : {
+            "type" : [ "string", "null" ]
+          },
+          "authorUserId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "TEXT", "VOICE", "CALL", "MEETING", "WHATSAPP", "IMPORT" ]
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "authorName", "authorUserId", "body", "createdAt", "customerId", "id", "occurredAt", "source", "updatedAt" ]
+      },
+      "InteractionUpdateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string",
+            "maxLength" : 20000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "body" ]
       },
       "LoginRequest" : {
         "type" : "object",
@@ -512,6 +927,28 @@
           }
         },
         "required" : [ "email", "fullName", "id", "officeId", "officeName", "role" ]
+      },
+      "PhoneCheckResponse" : {
+        "type" : "object",
+        "properties" : {
+          "customerId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "customerName" : {
+            "type" : [ "string", "null" ]
+          },
+          "exists" : {
+            "type" : "boolean"
+          },
+          "ownerName" : {
+            "type" : [ "string", "null" ]
+          },
+          "phone" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "customerId", "customerName", "exists", "ownerName", "phone" ]
       },
       "ResetPasswordRequest" : {
         "type" : "object",

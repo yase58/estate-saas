@@ -1,15 +1,27 @@
 package tr.com.yavuzduran.customer;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import tr.com.yavuzduran.common.BadRequestException;
 import tr.com.yavuzduran.auth.CurrentUser;
+import tr.com.yavuzduran.common.ConflictException;
 import tr.com.yavuzduran.common.NotFoundException;
 import tr.com.yavuzduran.common.PhoneNumbers;
+import tr.com.yavuzduran.customer.dto.CustomerPage;
 import tr.com.yavuzduran.customer.dto.CustomerRequest;
+import tr.com.yavuzduran.customer.dto.CustomerResponse;
+import tr.com.yavuzduran.customer.dto.PhoneCheckResponse;
+import tr.com.yavuzduran.tenant.TenantContext;
 import tr.com.yavuzduran.user.User;
 import tr.com.yavuzduran.user.UserService;
 
@@ -20,47 +32,108 @@ import tr.com.yavuzduran.user.UserService;
 @Service
 public class CustomerService {
 
+	private static final Locale TR = Locale.forLanguageTag("tr");
+
 	private final CustomerRepository customers;
+
+	private final CustomerSearch search;
 
 	private final UserService users;
 
 	private final PhoneNumbers phones;
 
-	CustomerService(CustomerRepository customers, UserService users, PhoneNumbers phones) {
+	CustomerService(CustomerRepository customers, CustomerSearch search, UserService users, PhoneNumbers phones) {
 		this.customers = customers;
+		this.search = search;
 		this.users = users;
 		this.phones = phones;
 	}
 
 	@Transactional(readOnly = true)
-	public List<Customer> list(CurrentUser user) {
-		return user.isOfficeAdmin() ? customers.findAllByOrderByUpdatedAtDesc()
-				: customers.findAllByOwnerUserIdOrderByUpdatedAtDesc(user.userId());
+	public CustomerPage search(CurrentUser user, CustomerFilter filter, int page, int size) {
+		var scoped = new CustomerFilter(filter.query(), filter.temperatures(), filter.minScore(), filter.maxScore(),
+				filter.tag(), user.isOfficeAdmin() ? filter.ownerUserId() : user.userId());
+		var result = search.search(scoped, page, size);
+		var names = ownerNames();
+		return new CustomerPage(result.items().stream().map(c -> toResponse(c, names)).toList(), result.total(), page,
+				size);
 	}
 
+	@Transactional(readOnly = true)
+	public CustomerResponse getResponse(CurrentUser user, UUID id) {
+		return toResponse(visible(user, id), ownerNames());
+	}
+
+	/** For other features (interactions, tasks): the customer if the caller may see it, otherwise 404. */
 	@Transactional(readOnly = true)
 	public Customer get(CurrentUser user, UUID id) {
 		return visible(user, id);
 	}
 
 	@Transactional
-	public Customer create(CurrentUser user, CustomerRequest request) {
+	public CustomerResponse create(CurrentUser user, CustomerRequest request, boolean allowDuplicatePhone) {
 		var customer = new Customer(resolveOwner(user, request.ownerUserId(), user.userId()), request.fullName());
-		apply(customer, request);
-		return customers.save(customer);
+		apply(customer, request, allowDuplicatePhone);
+		return toResponse(customers.save(customer), ownerNames());
 	}
 
 	@Transactional
-	public Customer update(CurrentUser user, UUID id, CustomerRequest request) {
+	public CustomerResponse update(CurrentUser user, UUID id, CustomerRequest request, boolean allowDuplicatePhone) {
 		var customer = visible(user, id);
 		customer.assignTo(resolveOwner(user, request.ownerUserId(), customer.getOwnerUserId()));
-		apply(customer, request);
-		return customer;
+		apply(customer, request, allowDuplicatePhone);
+		return toResponse(customer, ownerNames());
+	}
+
+	@Transactional
+	public CustomerResponse updateDescription(CurrentUser user, UUID id, String description) {
+		var customer = visible(user, id);
+		customer.replaceDescription(description);
+		return toResponse(customer, ownerNames());
+	}
+
+	/** Marks a contact (note, call, voice memo) with the customer. */
+	@Transactional
+	public void touchContact(CurrentUser user, UUID id, Instant at) {
+		visible(user, id).touchContact(at);
 	}
 
 	@Transactional
 	public void delete(CurrentUser user, UUID id) {
 		customers.delete(visible(user, id));
+	}
+
+	@Transactional(readOnly = true)
+	public List<String> tags(CurrentUser user) {
+		UUID tenant = TenantContext.require();
+		return user.isOfficeAdmin() ? customers.findAllTags(tenant) : customers.findTagsOfOwner(tenant, user.userId());
+	}
+
+	/** Office-wide duplicate check; other agents' customers are only revealed by the responsible agent's name. */
+	@Transactional(readOnly = true)
+	public PhoneCheckResponse checkPhone(CurrentUser user, String rawPhone, UUID excludeCustomerId) {
+		String phone;
+		try {
+			phone = phones.normalize(rawPhone);
+		}
+		catch (BadRequestException ex) {
+			return new PhoneCheckResponse(null, false, null, null, null);
+		}
+		if (phone == null) {
+			return new PhoneCheckResponse(null, false, null, null, null);
+		}
+		var existing = customers.findByPhone(phone)
+			.stream()
+			.filter(c -> !c.getId().equals(excludeCustomerId))
+			.findFirst();
+		if (existing.isEmpty()) {
+			return new PhoneCheckResponse(phone, false, null, null, null);
+		}
+		Customer c = existing.get();
+		String owner = ownerNames().get(c.getOwnerUserId());
+		boolean canSee = user.isOfficeAdmin() || c.getOwnerUserId().equals(user.userId());
+		return canSee ? new PhoneCheckResponse(phone, true, c.getId(), c.getFullName(), owner)
+				: new PhoneCheckResponse(phone, true, null, null, owner);
 	}
 
 	private Customer visible(CurrentUser user, UUID id) {
@@ -75,18 +148,51 @@ public class CustomerService {
 			return fallback;
 		}
 		if (!user.isOfficeAdmin()) {
-			throw new IllegalArgumentException("Müşteriyi başka bir danışmana yalnızca ofis yöneticisi atayabilir");
+			throw new BadRequestException("Müşteriyi başka bir danışmana yalnızca ofis yöneticisi atayabilir");
 		}
 		return users.find(requested)
 			.filter(User::isActive)
 			.map(User::getId)
-			.orElseThrow(() -> new IllegalArgumentException("Atanacak danışman bulunamadı"));
+			.orElseThrow(() -> new BadRequestException("Atanacak danışman bulunamadı"));
 	}
 
-	private void apply(Customer customer, CustomerRequest r) {
-		customer.updateDetails(r.fullName().trim(), phones.normalize(r.phone()), blankToNull(r.email()),
-				r.temperature(), r.score(), r.budgetMin(), r.budgetMax(), blankToNull(r.budgetNote()),
-				r.description());
+	private void apply(Customer customer, CustomerRequest r, boolean allowDuplicatePhone) {
+		String phone = phones.normalize(r.phone());
+		if (phone != null && !phone.equals(customer.getPhone()) && !allowDuplicatePhone) {
+			boolean taken = customers.findByPhone(phone).stream().anyMatch(c -> !c.getId().equals(customer.getId()));
+			if (taken) {
+				throw new ConflictException("Bu telefon numarası ofiste başka bir müşteride kayıtlı");
+			}
+		}
+		customer.updateDetails(r.fullName().trim(), phone, blankToNull(r.email()), r.temperature(), r.score(),
+				r.budgetMin(), r.budgetMax(), blankToNull(r.budgetNote()), r.description());
+		customer.replaceTags(normalizeTags(r.tags()));
+	}
+
+	/** Trims, collapses spaces and drops case-insensitive duplicates (Turkish casing), keeping the first spelling. */
+	static List<String> normalizeTags(List<String> tags) {
+		if (tags == null) {
+			return List.of();
+		}
+		Map<String, String> unique = new LinkedHashMap<>();
+		for (String tag : tags) {
+			if (tag == null) {
+				continue;
+			}
+			String clean = tag.trim().replaceAll("\\s+", " ");
+			if (!clean.isEmpty()) {
+				unique.putIfAbsent(clean.toLowerCase(TR), clean);
+			}
+		}
+		return new ArrayList<>(unique.values());
+	}
+
+	private Map<UUID, String> ownerNames() {
+		return users.list().stream().collect(Collectors.toMap(User::getId, User::getFullName, (a, b) -> a));
+	}
+
+	private static CustomerResponse toResponse(Customer c, Map<UUID, String> names) {
+		return CustomerResponse.of(c, names.get(c.getOwnerUserId()));
 	}
 
 	private static String blankToNull(String value) {

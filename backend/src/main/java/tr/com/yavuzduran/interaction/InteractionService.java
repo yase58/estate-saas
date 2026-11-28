@@ -1,0 +1,89 @@
+package tr.com.yavuzduran.interaction;
+
+import java.time.Instant;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import tr.com.yavuzduran.common.BadRequestException;
+import tr.com.yavuzduran.auth.CurrentUser;
+import tr.com.yavuzduran.common.NotFoundException;
+import tr.com.yavuzduran.customer.CustomerService;
+import tr.com.yavuzduran.interaction.dto.InteractionResponse;
+import tr.com.yavuzduran.user.User;
+import tr.com.yavuzduran.user.UserService;
+
+/** A customer's history. Access follows the customer: whoever may see the customer sees its history. */
+@Service
+public class InteractionService {
+
+	private static final Set<InteractionSource> MANUAL = EnumSet.of(InteractionSource.TEXT, InteractionSource.CALL,
+			InteractionSource.MEETING);
+
+	private final InteractionRepository interactions;
+
+	private final CustomerService customers;
+
+	private final UserService users;
+
+	InteractionService(InteractionRepository interactions, CustomerService customers, UserService users) {
+		this.interactions = interactions;
+		this.customers = customers;
+		this.users = users;
+	}
+
+	@Transactional(readOnly = true)
+	public List<InteractionResponse> list(CurrentUser user, UUID customerId) {
+		customers.get(user, customerId);
+		var names = authorNames();
+		return interactions.findByCustomerIdOrderByOccurredAtDescIdDesc(customerId)
+			.stream()
+			.map(i -> InteractionResponse.of(i, names.get(i.getAuthorUserId())))
+			.toList();
+	}
+
+	@Transactional
+	public InteractionResponse add(CurrentUser user, UUID customerId, InteractionSource source, String body,
+			Instant occurredAt) {
+		if (!MANUAL.contains(source)) {
+			throw new BadRequestException("Bu kayıt türü elle eklenemez");
+		}
+		return record(user, customerId, source, body, occurredAt);
+	}
+
+	/** Adds an entry of any source (voice transcripts, imports); for other features, not for the REST API. */
+	@Transactional
+	public InteractionResponse record(CurrentUser user, UUID customerId, InteractionSource source, String body,
+			Instant occurredAt) {
+		customers.get(user, customerId);
+		Instant at = occurredAt == null ? Instant.now() : occurredAt;
+		var saved = interactions.save(new Interaction(customerId, user.userId(), source, body.strip(), at));
+		customers.touchContact(user, customerId, at);
+		return InteractionResponse.of(saved, authorNames().get(user.userId()));
+	}
+
+	/** The author or an office admin may correct an entry's text. */
+	@Transactional
+	public InteractionResponse correct(CurrentUser user, UUID customerId, UUID id, String body) {
+		customers.get(user, customerId);
+		var interaction = interactions.findById(id)
+			.filter(i -> i.getCustomerId().equals(customerId))
+			.orElseThrow(() -> new NotFoundException("Kayıt bulunamadı"));
+		if (!user.isOfficeAdmin() && !interaction.getAuthorUserId().equals(user.userId())) {
+			throw new NotFoundException("Kayıt bulunamadı");
+		}
+		interaction.correct(body.strip());
+		return InteractionResponse.of(interaction, authorNames().get(interaction.getAuthorUserId()));
+	}
+
+	private Map<UUID, String> authorNames() {
+		return users.list().stream().collect(Collectors.toMap(User::getId, User::getFullName, (a, b) -> a));
+	}
+
+}
