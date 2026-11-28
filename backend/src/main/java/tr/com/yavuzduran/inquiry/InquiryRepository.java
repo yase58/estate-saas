@@ -18,6 +18,10 @@ interface InquiryRepository extends JpaRepository<Inquiry, UUID> {
 
 	List<Inquiry> findByCustomerIdOrderByCreatedAtDesc(UUID customerId);
 
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select i from Inquiry i where i.customerId = :customerId")
+	List<Inquiry> findLockedByCustomerId(UUID customerId);
+
 	List<Inquiry> findByOwnerUserIdOrderByUpdatedAtDesc(UUID ownerUserId);
 
 	List<Inquiry> findAllByOrderByUpdatedAtDesc();

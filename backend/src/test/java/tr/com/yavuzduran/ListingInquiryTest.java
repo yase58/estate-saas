@@ -50,6 +50,9 @@ class ListingInquiryTest {
 	@Autowired
 	Fixtures fixtures;
 
+	@Autowired
+	org.springframework.jdbc.core.JdbcTemplate jdbc;
+
 	TestUser admin;
 
 	TestUser agent;
@@ -81,6 +84,84 @@ class ListingInquiryTest {
 		org.assertj.core.api.Assertions.assertThat(again).isEqualTo(id);
 		mvc.perform(get("/locations/districts/" + CANKAYA + "/neighbourhoods").cookie(outsider.accessCookie()))
 			.andExpect(jsonPath("$", hasSize(0)));
+	}
+
+	@Test
+	void sharedReferenceDataIsReadOnlyForTheApplication() {
+		org.assertj.core.api.Assertions
+			.assertThatThrownBy(() -> jdbc.update("update provinces set name = 'X' where id = " + ANKARA))
+			.isInstanceOf(org.springframework.dao.DataAccessException.class);
+		org.assertj.core.api.Assertions
+			.assertThatThrownBy(() -> jdbc.update("delete from districts where id = " + CANKAYA))
+			.isInstanceOf(org.springframework.dao.DataAccessException.class);
+	}
+
+	@Test
+	void listingWritesAreGuardedAcrossOfficesAndAgents() throws Exception {
+		String a = listing(agent, null);
+		String b = listing(agent, null);
+		String imageOfA = image(agent, a);
+		String order = "{\"imageIds\":[\"" + imageOfA + "\"]}";
+		// another office: 404 everywhere
+		mvc.perform(put("/listings/" + a).with(xsrf()).cookie(outsider.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON).content(listingBody(ANKARA, CANKAYA, null)))
+			.andExpect(status().isNotFound());
+		mvc.perform(multipart("/listings/" + a + "/images").file(new MockMultipartFile("image", "a.png", "image/png", PNG))
+			.with(xsrf()).cookie(outsider.accessCookie())).andExpect(status().isNotFound());
+		mvc.perform(put("/listings/" + a + "/images/order").with(xsrf()).cookie(outsider.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON).content(order)).andExpect(status().isNotFound());
+		mvc.perform(delete("/listings/" + a + "/images/" + imageOfA).with(xsrf()).cookie(outsider.accessCookie()))
+			.andExpect(status().isNotFound());
+		mvc.perform(voice("/listings/" + a, "x").cookie(outsider.accessCookie())).andExpect(status().isNotFound());
+		// same office, not the listing's agent: 403
+		mvc.perform(delete("/listings/" + a).with(xsrf()).cookie(otherAgent.accessCookie()))
+			.andExpect(status().isForbidden());
+		mvc.perform(put("/listings/" + a + "/description").with(xsrf()).cookie(otherAgent.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON).content("{\"description\":\"x\"}"))
+			.andExpect(status().isForbidden());
+		mvc.perform(put("/listings/" + a + "/images/order").with(xsrf()).cookie(otherAgent.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON).content(order)).andExpect(status().isForbidden());
+		mvc.perform(delete("/listings/" + a + "/images/" + imageOfA).with(xsrf()).cookie(otherAgent.accessCookie()))
+			.andExpect(status().isForbidden());
+		// an image is only reached through its own listing
+		mvc.perform(get("/listings/" + b + "/images/" + imageOfA).cookie(agent.accessCookie()))
+			.andExpect(status().isNotFound());
+		mvc.perform(delete("/listings/" + b + "/images/" + imageOfA).with(xsrf()).cookie(agent.accessCookie()))
+			.andExpect(status().isNotFound());
+		mvc.perform(get("/listings/" + a + "/images/" + imageOfA).cookie(otherAgent.accessCookie()))
+			.andExpect(status().isOk());
+		// owner assignment: only the admin, only to people of the office
+		String withOwner = listingBody(ANKARA, CANKAYA, null).replace("}", ",\"ownerUserId\":\"" + otherAgent.id() + "\"}");
+		mvc.perform(put("/listings/" + a).with(xsrf()).cookie(agent.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON).content(withOwner)).andExpect(status().isForbidden());
+		String foreignOwner = listingBody(ANKARA, CANKAYA, null).replace("}", ",\"ownerUserId\":\"" + outsider.id() + "\"}");
+		mvc.perform(put("/listings/" + a).with(xsrf()).cookie(admin.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON).content(foreignOwner)).andExpect(status().isBadRequest());
+		mvc.perform(put("/listings/" + a).with(xsrf()).cookie(admin.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON).content(withOwner)).andExpect(status().isOk());
+		mvc.perform(get("/listings/" + a).cookie(otherAgent.accessCookie())).andExpect(jsonPath("$.canEdit").value(true));
+	}
+
+	@Test
+	void inquiryWritesAreGuardedAndNeighbourhoodsMustBeTheOffices() throws Exception {
+		String customer = customer(agent, "Korunan Talep");
+		String id = inquiry(agent, customer, "[]", "[]");
+		for (TestUser other : new TestUser[] { otherAgent, outsider }) {
+			mvc.perform(put("/inquiries/" + id).with(xsrf()).cookie(other.accessCookie())
+				.contentType(MediaType.APPLICATION_JSON).content(inquiryBody(customer, "[]", "[]")))
+				.andExpect(status().isNotFound());
+			mvc.perform(put("/inquiries/" + id + "/description").with(xsrf()).cookie(other.accessCookie())
+				.contentType(MediaType.APPLICATION_JSON).content("{\"description\":\"x\"}"))
+				.andExpect(status().isNotFound());
+		}
+		mvc.perform(post("/inquiries").with(xsrf()).cookie(outsider.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON).content(inquiryBody(customer, "[]", "[]")))
+			.andExpect(status().isNotFound());
+		String foreign = neighbourhood(outsider, CANKAYA, "Bahçelievler");
+		mvc.perform(post("/inquiries").with(xsrf()).cookie(agent.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(inquiryBody(customer, "[" + CANKAYA + "]", "[\"" + foreign + "\"]")))
+			.andExpect(status().isBadRequest());
 	}
 
 	@Test
@@ -206,6 +287,9 @@ class ListingInquiryTest {
 		mvc.perform(delete("/customers/" + customer).with(xsrf()).cookie(agent.accessCookie()))
 			.andExpect(status().isNoContent());
 		mvc.perform(get("/inquiries/" + id).cookie(agent.accessCookie())).andExpect(status().isNotFound());
+		Integer notes = tr.com.yavuzduran.tenant.TenantContext.call(agent.tenantId(), () -> jdbc
+			.queryForObject("select count(*) from voice_notes where subject_id = ?::uuid", Integer.class, id));
+		org.assertj.core.api.Assertions.assertThat(notes).isZero();
 	}
 
 	@Test
@@ -223,6 +307,14 @@ class ListingInquiryTest {
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("{\"name\":\"" + name + "\"}")).andExpect(status().isOk()).andReturn().getResponse()
 			.getContentAsString(), "$.id");
+	}
+
+	private String image(TestUser user, String listingId) throws Exception {
+		return JsonPath.read(mvc.perform(multipart("/listings/" + listingId + "/images")
+			.file(new MockMultipartFile("image", "a.png", "image/png", PNG))
+			.with(xsrf())
+			.cookie(user.accessCookie())).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(),
+				"$.id");
 	}
 
 	private static String listingBody(int province, int district, String hood) {

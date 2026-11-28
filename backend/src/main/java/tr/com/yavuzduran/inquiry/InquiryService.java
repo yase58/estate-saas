@@ -140,10 +140,13 @@ public class InquiryService {
 		inquiries.findByCustomerIdOrderByCreatedAtDesc(event.customerId()).forEach(i -> i.assignTo(event.toUserId()));
 	}
 
-	/** The rows go with the customer (FK cascade); their recordings must go too. */
+	/**
+	 * The rows go with the customer (FK cascade); their recordings must go too. Locked, so an upload in flight
+	 * finishes first and its note is seen here.
+	 */
 	@EventListener
 	void onCustomerDeleting(CustomerDeleting event) {
-		inquiries.findByCustomerIdOrderByCreatedAtDesc(event.customerId())
+		inquiries.findLockedByCustomerId(event.customerId())
 			.forEach(i -> voiceNotes.deleteFor(SubjectType.INQUIRY, i.getId()));
 	}
 
