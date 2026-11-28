@@ -12,6 +12,8 @@ follow-up tasks, projects, listings/inquiries, rule-based matching, and later a 
 
 1. **Git:** work directly on `master`. After every logical change: commit, then `git push origin master`.
    No feature branches, no PRs. Reference issues in commit messages (`refs #4`, `closes #4`).
+   GitHub only hosts the repo and issues: **no GitHub Actions / CI** (Actions is disabled on the repo; do not add
+   workflows). Local test runs are the only gate.
 2. **No AI / LLM before Phase 6.** Phases 1–5 take structured data from **forms**; matching, scoring and alerts are
    **rule-based**. The only ML component is local speech-to-text (whisper.cpp) inside the backend. Never add calls to
    OpenAI/Anthropic/other LLM APIs unless the issue is in milestone "Phase 6".

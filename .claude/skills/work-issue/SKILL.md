@@ -30,7 +30,8 @@ description: Implement a GitHub issue of this repo end to end — read it, plan,
 
      Co-Authored-By: ..." && git push origin master
      ```
-     Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `build`, `ci`.
+     Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `build`.
+     There is no CI (GitHub is only used to host the repo) — local verification is the only gate.
 
 5. **Review**: for changes touching persistence, queries or auth, run the `tenant-isolation-reviewer` agent and fix
    what it finds.
