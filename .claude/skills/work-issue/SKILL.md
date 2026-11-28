@@ -11,13 +11,17 @@ description: Implement a GitHub issue of this repo end to end — read it, plan,
    - If the user said "next issue", pick the lowest-numbered open non-epic issue of the lowest open milestone
      (`gh issue list --state open --json number,title,milestone,labels`) and confirm the choice in one line.
 
+   - Move it to **In Progress** on the project board: `.claude/skills/work-issue/board.sh <N> "In Progress"`.
+
 2. **Check the rules in CLAUDE.md before designing.** In particular:
    - Milestone is not Phase 6 → no LLM/AI calls. Use forms and rule-based logic.
    - No new infrastructure services.
    - Tenant-owned data → `tenant_id` + RLS (use the `db-migration` skill).
 
 3. **Plan briefly**: list the acceptance criteria and map each to concrete changes (migration, entity, service,
-   endpoint, UI, test). If a criterion is ambiguous or conflicts with CLAUDE.md, ask the user before coding.
+   endpoint, UI, test). If a criterion is ambiguous, pick a sensible option (the owner delegated product
+   decisions), note it under "Implementation notes" in the issue body and record bigger ones in an ADR. Ask the
+   user only when it conflicts with CLAUDE.md.
 
 4. **Implement in small, verifiable steps.** For each step:
    - Backend: `make backend-test`.
@@ -38,5 +42,7 @@ description: Implement a GitHub issue of this repo end to end — read it, plan,
 
 6. **Close out**
    - Tick the acceptance criteria that are done by editing the issue body (`gh issue edit <N> --body-file ...`).
-   - When all criteria are done, the final commit uses `closes #<N>` (or `gh issue close <N> --comment "..."`).
+   - When all criteria are done, the final commit uses `closes #<N>` (or `gh issue close <N> --comment "..."`),
+     then `.claude/skills/work-issue/board.sh <N> Done`. Close the milestone's epic (and move it to Done) once all
+     its child issues are closed.
    - Report to the user: what changed, what was verified (test output), anything left open.
