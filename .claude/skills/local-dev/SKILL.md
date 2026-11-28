@@ -1,36 +1,38 @@
 ---
 name: local-dev
-description: Start, stop and check the local development environment (Postgres via Docker, Spring Boot backend, Vite frontend) and the production-like Docker Compose stack. Use when asked to run the app, reproduce a bug locally, or verify a change in the running app.
+description: Start, stop and check the Docker-based development environment (Postgres, Spring Boot backend, Vite frontend) and the production-like Docker Compose stack. Use when asked to run the app, reproduce a bug locally, or verify a change in the running app.
 ---
 
-# Local development
+# Local development (all in Docker)
 
-## Prerequisites
+Only Docker is required. Host JDK/Node versions are irrelevant. All commands from the repo root.
 
-- Docker running (Postgres for dev and Testcontainers for tests).
-- JDK 25 for the backend. If `java -version` is older, use the Docker Maven command from CLAUDE.md.
-- Node 24 for the frontend.
+## Dev stack
 
-## Dev mode (hot reload)
+`make up` starts `compose.dev.yaml`:
 
-1. Backend — from `backend/`:
-   `./mvnw spring-boot:run -Dspring-boot.run.profiles=dev`
-   Spring Boot starts `compose.yaml` (Postgres 18 on `localhost:5432`, db/user/password `estate`), runs Flyway, and
-   serves the API at `http://localhost:8080/api`. Health: `curl localhost:8080/api/actuator/health`.
-   The `dev` profile enables the JobRunr dashboard at `http://localhost:8000`.
-2. Frontend — from `frontend/`: `npm run dev` → `http://localhost:5173` (proxies `/api` to the backend).
+| Service | URL | Notes |
+|---|---|---|
+| postgres | `localhost:5432` | db/user/password `estate`, volume `estate-dev_pgdata` |
+| backend | `http://localhost:8080/api` | `spring-boot:run -Dspring-boot.run.profiles=dev`, devtools |
+| JobRunr dashboard | `http://localhost:8000` | dev profile only |
+| frontend | `http://localhost:5173` | Vite HMR, proxies `/api` → backend |
 
-Run long-lived processes in the background and stop them when done.
+Wait for readiness: `curl -sf localhost:8080/api/actuator/health` (first start downloads Maven deps, ~1–2 min).
+
+- Logs: `make logs` or `docker compose -f compose.dev.yaml logs -f backend`
+- Restart backend after Java changes: `docker compose -f compose.dev.yaml restart backend`
+- New npm dependency: run `npm install <pkg>` inside the frontend container
+  (`docker compose -f compose.dev.yaml exec frontend npm install <pkg>`) so the lockfile is produced by Node 24.
+- Stop: `make down`. Wipe data: `make db-reset` — destroys all local data; confirm with the user first.
+
+## Verification before commit
+
+- `make backend-test` — `./mvnw verify` in a JDK 25 container with Testcontainers.
+- `make frontend-check` — `npm run lint && npm run build` in a Node 24 container.
 
 ## Production-like stack
 
-From the repo root:
-```
-POSTGRES_PASSWORD=dev APP_JWT_SECRET=$(openssl rand -base64 32) docker compose up --build
-```
-The frontend container listens on port 80 inside the network; add a temporary `ports: ["8081:80"]` override (do not
-commit it) or use `docker compose port frontend 80` to reach it.
-
-## Reset the dev database
-
-`docker compose -f backend/compose.yaml down -v` — destroys all local data; confirm with the user first.
+`POSTGRES_PASSWORD=dev APP_JWT_SECRET=$(openssl rand -base64 32) make prod-up`
+The frontend container listens on port 80 inside the compose network; use a temporary, uncommitted
+`ports: ["8081:80"]` override to reach it from the host.

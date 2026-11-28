@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     // Same-origin /api in dev, mirrors the nginx proxy used in production.
     proxy: {
-      '/api': 'http://localhost:8080',
+      '/api': process.env.VITE_PROXY_TARGET ?? 'http://localhost:8080',
     },
   },
 })

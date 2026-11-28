@@ -33,4 +33,4 @@ backend/src/test/java/tr/com/yavuzduran/<feature>/
 - [ ] Text written by the user is never overwritten by the system — append with timestamp + source.
 - [ ] No LLM/AI client unless the issue is in Phase 6.
 - [ ] Tests: happy path, validation failure, and a **cross-tenant** test (tenant B gets 404 for tenant A's id).
-- [ ] `./mvnw -B verify` passes, then commit + push (`refs #N`).
+- [ ] `make backend-test` passes, then commit + push (`refs #N`).

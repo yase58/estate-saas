@@ -20,8 +20,8 @@ description: Implement a GitHub issue of this repo end to end — read it, plan,
    endpoint, UI, test). If a criterion is ambiguous or conflicts with CLAUDE.md, ask the user before coding.
 
 4. **Implement in small, verifiable steps.** For each step:
-   - Backend: `./mvnw -B verify` (from `backend/`).
-   - Frontend: `npm run lint && npm run build` (from `frontend/`).
+   - Backend: `make backend-test`.
+   - Frontend: `make frontend-check`.
    - Commit + push each logical step:
      ```
      git add -A && git commit -m "<type>(<scope>): <summary>

@@ -50,5 +50,5 @@ create policy tenant_isolation on customers
 ## After writing the migration
 
 1. Update/create the JPA entity (`@TenantId` on `tenantId`).
-2. `./mvnw -B verify` — the Testcontainers context test fails if entity and schema disagree.
+2. `make backend-test` — the Testcontainers context test fails if entity and schema disagree.
 3. Add/extend a test proving cross-tenant reads return nothing and cross-tenant writes fail.

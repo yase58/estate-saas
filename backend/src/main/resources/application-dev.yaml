@@ -1,3 +1,9 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:5432/estate
+    username: estate
+    password: estate
+
 jobrunr:
   dashboard:
     enabled: true

@@ -21,7 +21,7 @@ description: Build a screen or component in the React + Vite + TypeScript PWA (m
 
 ## Before committing
 
-From `frontend/`: `npm run lint && npm run build` must pass. Then commit + push (`refs #N`).
+`make frontend-check` must pass. Then commit + push (`refs #N`).
 
 ## Not decided yet (ask the user before introducing)
 

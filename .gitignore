@@ -21,3 +21,4 @@ Thumbs.db
 
 # Graphify output
 graphify-out/
+.cache/

@@ -1,0 +1,59 @@
+# Development stack — everything runs in Docker, no local JDK/Node needed.
+#   make up      start postgres + backend + frontend (see Makefile)
+# Source is bind-mounted; containers run as your host user so generated files
+# (target/, node_modules/, .cache/) stay owned by you.
+name: estate-dev
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: estate
+      POSTGRES_USER: estate
+      POSTGRES_PASSWORD: estate
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U estate -d estate"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    image: eclipse-temurin:25-jdk
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /workspace/backend
+    command: ./mvnw -B spring-boot:run -Dspring-boot.run.profiles=dev
+    environment:
+      HOME: /workspace/.cache/home
+      MAVEN_OPTS: -Dmaven.repo.local=/workspace/.cache/m2
+      DB_HOST: postgres
+      APP_STORAGE_DIR: /workspace/.cache/storage
+    volumes:
+      - ./:/workspace
+    ports:
+      - "8080:8080"
+      - "8000:8000"   # JobRunr dashboard (dev profile)
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    image: node:24-alpine
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /workspace/frontend
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    environment:
+      HOME: /workspace/.cache/home
+      VITE_PROXY_TARGET: http://backend:8080
+    volumes:
+      - ./:/workspace
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:

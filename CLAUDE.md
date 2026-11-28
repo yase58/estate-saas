@@ -22,7 +22,8 @@ follow-up tasks, projects, listings/inquiries, rule-based matching, and later a 
 4. **Tenant isolation is mandatory.** Every tenant-owned table has `tenant_id` and an RLS policy; every query runs in a
    tenant context. See [ADR-0003](docs/adr/0003-multi-tenancy.md). A cross-tenant data leak is the worst possible bug.
 5. **Never overwrite user-written text.** Transcripts and imported messages are *appended* with date/source labels.
-6. **Language:** code, comments, commits, docs and GitHub issues in **English**. User-facing UI text in **Turkish**.
+6. **Language:** code, comments, commits, docs, GitHub issues and replies to the developer in **English** (even when
+   the developer writes Turkish). End users are Turkish-only: UI text is **Turkish**, single language, no i18n library.
 
 ## Repository layout
 
@@ -32,33 +33,30 @@ frontend/   React 19 · Vite · TypeScript (PWA) — served by nginx in producti
 docs/       ADRs and deployment guide
 .claude/    Skills and agents for this repo
 docker-compose.yml   Production stack for Coolify (postgres + backend + frontend)
+compose.dev.yaml     Development stack (same services, source bind-mounted)
+Makefile             Entry point for all dev commands
 ```
 
 ## Commands
 
-Backend (run from `backend/`; requires JDK 25 and Docker):
+**Everything runs in Docker** — the host JDK/Node versions do not matter. Use the Makefile from the repo root:
 
 | Task | Command |
 |---|---|
-| Run (dev, auto-starts Postgres from `compose.yaml`) | `./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` |
-| Run with throwaway Testcontainers DB | `./mvnw spring-boot:test-run` |
-| Build + all tests | `./mvnw -B verify` |
-| Single test | `./mvnw -B test -Dtest=ClassName#method` |
+| Start dev stack (Postgres :5432, API :8080/api, UI :5173, JobRunr dashboard :8000) | `make up` |
+| Logs / status / stop | `make logs` · `make ps` · `make down` |
+| Backend build + all tests (Testcontainers) | `make backend-test` |
+| Frontend lint + type-check + build | `make frontend-check` |
+| Everything required before a commit | `make check` |
+| Wipe the dev database | `make db-reset` (destroys data — ask first) |
+| Run the production compose locally | `POSTGRES_PASSWORD=… APP_JWT_SECRET=… make prod-up` |
 
-If the local JDK is older than 25, run Maven in Docker:
-`docker run --rm -v "$PWD":/w -w /w -v /var/run/docker.sock:/var/run/docker.sock -v estate-m2:/root/.m2 -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal --add-host=host.docker.internal:host-gateway eclipse-temurin:25-jdk ./mvnw -B verify`
-(then `docker run --rm -v "$PWD":/w alpine chown -R $(id -u):$(id -g) /w/target` to fix ownership).
+- Backend runs `spring-boot:run` with devtools in the container; after Java changes, `docker compose -f compose.dev.yaml restart backend`
+  (or let the IDE compile into `backend/target/classes` for a devtools restart).
+- Frontend runs the Vite dev server with HMR; `/api` is proxied to the backend container.
+- Maven/npm caches live in `.cache/` (gitignored). Containers run as the host user, so files stay owned by you.
 
-Frontend (run from `frontend/`):
-
-| Task | Command |
-|---|---|
-| Install | `npm install` |
-| Dev server (proxies `/api` → `localhost:8080`) | `npm run dev` |
-| Lint | `npm run lint` |
-| Type-check + build | `npm run build` |
-
-Before every commit: `./mvnw -B verify` for backend changes, `npm run lint && npm run build` for frontend changes.
+Before every commit: `make backend-test` for backend changes, `make frontend-check` for frontend changes.
 
 ## Backend conventions
 
@@ -87,5 +85,5 @@ Before every commit: `./mvnw -B verify` for backend changes, `npm run lint && np
 ## Workflow
 
 Use the `work-issue` skill to implement a GitHub issue end to end. Use `db-migration` for schema changes and
-`backend-feature` for new backend modules. Run the `tenant-isolation-reviewer` agent on any change touching
+`backend-feature` for new backend modules, `frontend-feature` + `frontend-design` for any screen or visual change. Run the `tenant-isolation-reviewer` agent on any change touching
 persistence, queries or auth.
