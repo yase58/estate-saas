@@ -21,12 +21,24 @@ class DescriptionBlocks {
 	}
 
 	String block(InteractionSource source, Instant at, String text) {
-		String label = switch (source) {
+		return block(label(source), at, text);
+	}
+
+	/** A correction is appended as a new block; the earlier block stays (never rewrite, CLAUDE.md rule 5). */
+	String correctionBlock(InteractionSource source, Instant at, String text) {
+		return block(label(source) + " düzeltildi", at, text);
+	}
+
+	private String block(String label, Instant at, String text) {
+		return "[" + FORMAT.format(at.atZone(zone)) + ", " + label + "] " + text.strip();
+	}
+
+	private static String label(InteractionSource source) {
+		return switch (source) {
 			case VOICE -> "Sesli not";
 			case TEXT -> "Not";
 			default -> throw new IllegalArgumentException("Not appended to the description: " + source);
 		};
-		return "[" + FORMAT.format(at.atZone(zone)) + ", " + label + "] " + text.strip();
 	}
 
 	static boolean appendsToDescription(InteractionSource source) {

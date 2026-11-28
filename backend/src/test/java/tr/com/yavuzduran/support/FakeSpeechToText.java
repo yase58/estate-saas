@@ -17,7 +17,7 @@ public class FakeSpeechToText implements SpeechToText {
 	public static volatile boolean failing = true;
 
 	@Override
-	public String transcribe(Path audio) {
+	public String transcribe(Path audio, String contentType) {
 		try {
 			String content = Files.readString(audio);
 			if (content.startsWith("FAIL") && failing) {

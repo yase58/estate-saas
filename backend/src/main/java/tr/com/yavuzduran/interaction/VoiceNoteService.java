@@ -83,11 +83,10 @@ public class VoiceNoteService {
 	public Interaction retry(CurrentUser user, UUID customerId, UUID id) {
 		return tx.execute(s -> {
 			var note = visibleVoiceNote(user, customerId, id);
-			if (note.getTranscriptStatus() != TranscriptStatus.FAILED) {
-				throw new BadRequestException("Yalnızca başarısız olan kayıtlar yeniden denenebilir");
-			}
-			if (!note.hasAudio()) {
-				throw new BadRequestException("Ses dosyası artık yok; kayıt yeniden yazıya çevrilemez");
+			if (!note.canRetryTranscription()) {
+				throw new BadRequestException(note.hasAudio()
+						? "Yalnızca başarısız ve elle yazılmamış kayıtlar yeniden denenebilir"
+						: "Ses dosyası artık yok; kayıt yeniden yazıya çevrilemez");
 			}
 			note.retryTranscription();
 			enqueueAfterCommit(note.getId());
@@ -101,7 +100,11 @@ public class VoiceNoteService {
 		if (note == null || !note.hasAudio()) {
 			throw new NotFoundException("Ses kaydı bulunamadı");
 		}
-		return new Audio(storage.resolve(note.getAudioPath()), note.getAudioContentType());
+		Path file = storage.resolve(note.getAudioPath());
+		if (!java.nio.file.Files.isRegularFile(file)) {
+			throw new NotFoundException("Ses kaydı bulunamadı");
+		}
+		return new Audio(file, note.getAudioContentType());
 	}
 
 	/** Job body; runs in the note's tenant (TenantJobHandler) without a user. */
@@ -115,18 +118,19 @@ public class VoiceNoteService {
 		Path file = storage.resolve(note.getAudioPath());
 		String text;
 		try {
-			text = speechToText.transcribe(file);
+			text = speechToText.transcribe(file, note.getAudioContentType());
 		}
 		catch (RuntimeException ex) {
+			// details only in the log; users see a generic reason (tool output may contain paths)
 			log.warn("Transcription of {} failed", interactionId, ex);
 			tx.executeWithoutResult(s -> interactions.findById(interactionId)
-				.ifPresent(i -> i.transcriptionFailed(shorten(ex.getMessage()))));
+				.filter(i -> i.getTranscriptStatus() == TranscriptStatus.PENDING)
+				.ifPresent(i -> i.transcriptionFailed(userMessage(ex))));
 			return;
 		}
 		tx.executeWithoutResult(s -> interactions.findById(interactionId).ifPresent(i -> {
-			i.transcribed(text);
-			if (!text.isBlank()) {
-				customers.appendToDescription(i.getCustomerId(),
+			if (i.transcribed(text) && !text.isBlank()) {
+				customers.appendSystemBlock(i.getCustomerId(),
 						blocks.block(InteractionSource.VOICE, i.getOccurredAt(), text));
 			}
 		}));
@@ -171,11 +175,15 @@ public class VoiceNoteService {
 		return contentType.split(";", 2)[0].trim().toLowerCase(java.util.Locale.ROOT);
 	}
 
-	private static String shorten(String message) {
-		if (message == null) {
-			return "Bilinmeyen hata";
+	private static String userMessage(RuntimeException ex) {
+		String message = ex.getMessage() == null ? "" : ex.getMessage();
+		if (message.contains("timed out")) {
+			return "Yazıya çevirme zaman aşımına uğradı";
 		}
-		return message.length() > 500 ? message.substring(0, 500) : message;
+		if (message.contains("model")) {
+			return "Ses tanıma modeli hazır değil";
+		}
+		return "Ses dosyası okunamadı ya da yazıya çevrilemedi";
 	}
 
 	public record Audio(Path file, String contentType) {

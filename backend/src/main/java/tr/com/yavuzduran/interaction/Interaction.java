@@ -135,10 +135,31 @@ public class Interaction extends TenantEntity {
 		this.audioDeletedAt = at;
 	}
 
-	public void transcribed(String text) {
+	/**
+	 * Stores the machine transcript. Refused unless the note is still waiting with an empty body, so a late or
+	 * duplicate job never overwrites text (CLAUDE.md rule 5).
+	 *
+	 * @return whether the transcript was stored
+	 */
+	public boolean transcribed(String text) {
+		if (transcriptStatus != TranscriptStatus.PENDING || !body.isBlank()) {
+			return false;
+		}
 		this.body = text;
 		this.transcriptStatus = TranscriptStatus.DONE;
 		this.transcriptError = null;
+		return true;
+	}
+
+	/** The agent typed the text of a failed voice note themselves. */
+	public void writtenByHand() {
+		this.transcriptStatus = TranscriptStatus.DONE;
+		this.transcriptError = null;
+	}
+
+	/** Retrying only makes sense while nobody has written the text yet. */
+	public boolean canRetryTranscription() {
+		return transcriptStatus == TranscriptStatus.FAILED && body.isBlank() && originalBody == null && hasAudio();
 	}
 
 	public void transcriptionFailed(String error) {

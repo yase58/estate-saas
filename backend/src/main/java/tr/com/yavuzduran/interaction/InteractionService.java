@@ -74,7 +74,7 @@ public class InteractionService {
 		var saved = interactions.save(new Interaction(customerId, user.userId(), source, body.strip(), at));
 		customers.touchContact(user, customerId, at);
 		if (DescriptionBlocks.appendsToDescription(source)) {
-			customers.appendToDescription(customerId, blocks.block(source, at, saved.getBody()));
+			customers.appendSystemBlock(customerId, blocks.block(source, at, saved.getBody()));
 		}
 		return InteractionResponse.of(saved, authorNames().get(user.userId()));
 	}
@@ -96,12 +96,17 @@ public class InteractionService {
 			throw new BadRequestException("Kayıt henüz yazıya çevriliyor");
 		}
 		String before = interaction.getBody();
+		boolean failedVoice = interaction.getTranscriptStatus() == TranscriptStatus.FAILED;
 		interaction.correct(body.strip());
-		if (DescriptionBlocks.appendsToDescription(interaction.getSource()) && !before.isBlank()) {
-			// keep the description in step if our appended block is still there unchanged
-			customers.replaceAppendedBlock(customerId,
-					blocks.block(interaction.getSource(), interaction.getOccurredAt(), before),
-					blocks.block(interaction.getSource(), interaction.getOccurredAt(), interaction.getBody()));
+		if (failedVoice) {
+			// the agent wrote what the machine could not: the note is done, nothing will be transcribed over it
+			interaction.writtenByHand();
+		}
+		if (DescriptionBlocks.appendsToDescription(interaction.getSource()) && !interaction.getBody().equals(before)) {
+			Instant now = Instant.now();
+			customers.appendSystemBlock(customerId, before.isBlank()
+					? blocks.block(interaction.getSource(), interaction.getOccurredAt(), interaction.getBody())
+					: blocks.correctionBlock(interaction.getSource(), now, interaction.getBody()));
 		}
 		return InteractionResponse.of(interaction, authorNames().get(interaction.getAuthorUserId()));
 	}

@@ -25,6 +25,9 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 
 import tr.com.yavuzduran.interaction.AudioRetention;
+import tr.com.yavuzduran.interaction.TranscribeVoiceNote;
+import tr.com.yavuzduran.interaction.TranscribeVoiceNoteHandler;
+import tr.com.yavuzduran.storage.FileStorage;
 import tr.com.yavuzduran.support.FakeSpeechToText;
 import tr.com.yavuzduran.support.Fixtures;
 import tr.com.yavuzduran.support.Fixtures.TestUser;
@@ -44,6 +47,12 @@ class VoiceNoteTest {
 
 	@Autowired
 	AudioRetention retention;
+
+	@Autowired
+	TranscribeVoiceNoteHandler transcribeHandler;
+
+	@Autowired
+	FileStorage storage;
 
 	UUID office;
 
@@ -101,8 +110,85 @@ class VoiceNoteTest {
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("{\"body\":\"Deniz Konutları\"}"))
 			.andExpect(jsonPath("$.corrected").value(true));
+		// rule 5: the earlier block stays, the correction is appended
 		mvc.perform(get("/customers/" + customerId).cookie(agent.accessCookie()))
-			.andExpect(jsonPath("$.description").value(org.hamcrest.Matchers.endsWith("Sesli not] Deniz Konutları")));
+			.andExpect(jsonPath("$.description").value(org.hamcrest.Matchers.containsString("Sesli not] Deniz konut lari")))
+			.andExpect(jsonPath("$.description")
+				.value(org.hamcrest.Matchers.endsWith("Sesli not düzeltildi] Deniz Konutları")));
+	}
+
+	@Test
+	void textWrittenByHandForAFailedNoteIsNeverOverwritten() throws Exception {
+		String id = upload(agent, "audio/webm", "FAIL makine metni");
+		awaitStatus(id, "FAILED");
+		mvc.perform(put("/customers/" + customerId + "/interactions/" + id).with(xsrf())
+			.cookie(agent.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"body\":\"Elle yazdım: pazartesi arayacak.\"}"))
+			.andExpect(jsonPath("$.transcriptStatus").value("DONE"));
+		FakeSpeechToText.failing = false;
+		mvc.perform(post("/customers/" + customerId + "/interactions/" + id + "/retry").with(xsrf())
+			.cookie(agent.accessCookie())).andExpect(status().isBadRequest());
+		// a stray job for the note must not replace the text either
+		transcribeHandler.run(new TranscribeVoiceNote(office, UUID.fromString(id)));
+		mvc.perform(get("/customers/" + customerId + "/interactions").cookie(agent.accessCookie()))
+			.andExpect(jsonPath("$[0].body").value("Elle yazdım: pazartesi arayacak."));
+		mvc.perform(get("/customers/" + customerId).cookie(agent.accessCookie()))
+			.andExpect(jsonPath("$.description")
+				.value(org.hamcrest.Matchers.endsWith("Sesli not] Elle yazdım: pazartesi arayacak.")));
+	}
+
+	@Test
+	void aJobForAnotherTenantsNoteDoesNothing() throws Exception {
+		FakeSpeechToText.failing = true;
+		String id = upload(agent, "audio/webm", "FAIL bekle");
+		awaitStatus(id, "FAILED");
+		UUID otherOffice = fixtures.office("Yabancı");
+		FakeSpeechToText.failing = false;
+		transcribeHandler.run(new TranscribeVoiceNote(otherOffice, UUID.fromString(id)));
+		mvc.perform(get("/customers/" + customerId + "/interactions").cookie(agent.accessCookie()))
+			.andExpect(jsonPath("$[0].transcriptStatus").value("FAILED"))
+			.andExpect(jsonPath("$[0].body").value(""));
+	}
+
+	@Test
+	void voiceNotesCannotBeCorrectedByOthers() throws Exception {
+		String id = upload(agent, "audio/webm", "özel");
+		awaitStatus(id, "DONE");
+		var outsider = fixtures.user(fixtures.office("Dış Ofis"), Role.TENANT_ADMIN);
+		for (TestUser user : new TestUser[] { otherAgent, outsider }) {
+			mvc.perform(put("/customers/" + customerId + "/interactions/" + id).with(xsrf())
+				.cookie(user.accessCookie())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"body\":\"x\"}")).andExpect(status().isNotFound());
+		}
+	}
+
+	@Test
+	void retentionOfOneOfficeLeavesOtherOfficesAlone() throws Exception {
+		String id = upload(agent, "audio/webm", "A ofisinin kaydı");
+		awaitStatus(id, "DONE");
+		UUID otherOffice = fixtures.office("B Ofisi");
+		int deleted = TenantContext.call(otherOffice, () -> retention.purge(Instant.now().plusSeconds(60)));
+		assertThat(deleted).isZero();
+		mvc.perform(get("/customers/" + customerId + "/interactions").cookie(agent.accessCookie()))
+			.andExpect(jsonPath("$[0].hasAudio").value(true));
+		retention.purgeAll(); // nightly path over app_tenant_ids(); the recording is not 90 days old yet
+		mvc.perform(get("/customers/" + customerId + "/interactions").cookie(agent.accessCookie()))
+			.andExpect(jsonPath("$[0].hasAudio").value(true));
+	}
+
+	@Test
+	void storageNeverResolvesOutsideTheCurrentTenant() {
+		UUID otherOffice = UUID.randomUUID();
+		TenantContext.run(office, () -> {
+			org.assertj.core.api.Assertions.assertThatThrownBy(() -> storage.resolve(otherOffice + "/audio/x.webm"))
+				.isInstanceOf(IllegalStateException.class);
+			org.assertj.core.api.Assertions.assertThatThrownBy(() -> storage.resolve(office + "/../" + otherOffice + "/a"))
+				.isInstanceOf(IllegalStateException.class);
+			org.assertj.core.api.Assertions.assertThatThrownBy(() -> storage.resolve("../etc/passwd"))
+				.isInstanceOf(IllegalStateException.class);
+		});
 	}
 
 	@Test
@@ -110,7 +196,7 @@ class VoiceNoteTest {
 		String id = upload(agent, "audio/ogg", "FAIL Tekrar dene");
 		awaitStatus(id, "FAILED");
 		mvc.perform(get("/customers/" + customerId + "/interactions").cookie(agent.accessCookie()))
-			.andExpect(jsonPath("$[0].transcriptError").value(org.hamcrest.Matchers.containsString("simulated")));
+			.andExpect(jsonPath("$[0].transcriptError").value("Ses dosyası okunamadı ya da yazıya çevrilemedi"));
 
 		FakeSpeechToText.failing = false;
 		mvc.perform(post("/customers/" + customerId + "/interactions/" + id + "/retry").with(xsrf())

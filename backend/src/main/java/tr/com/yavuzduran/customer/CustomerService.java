@@ -121,29 +121,15 @@ public class CustomerService {
 
 	/**
 	 * Appends a labelled block to the description; existing text is never changed (CLAUDE.md rule 5).
-	 * For internal callers (notes, transcription job) that already checked access or run as the system.
+	 * <p>
+	 * <b>No visibility check:</b> only for callers that already checked access with {@link #get} in the same
+	 * request, or for background jobs running as the system inside the customer's tenant.
 	 */
 	@Transactional
-	public void appendToDescription(UUID customerId, String block) {
-		customers.findById(customerId).ifPresent(c -> {
-			String current = c.getDescription();
-			c.replaceDescription(current.isBlank() ? block : current.stripTrailing() + "\n\n" + block);
-		});
-	}
-
-	/**
-	 * Replaces a block this system appended earlier, if it is still there verbatim (used when the agent corrects a
-	 * transcript). Text the agent has edited in the meantime is left alone.
-	 */
-	@Transactional
-	public void replaceAppendedBlock(UUID customerId, String oldBlock, String newBlock) {
-		customers.findById(customerId).ifPresent(c -> {
-			int at = c.getDescription().lastIndexOf(oldBlock);
-			if (at >= 0) {
-				String d = c.getDescription();
-				c.replaceDescription(d.substring(0, at) + newBlock + d.substring(at + oldBlock.length()));
-			}
-		});
+	public void appendSystemBlock(UUID customerId, String block) {
+		var c = customers.findById(customerId).orElseThrow(() -> new NotFoundException("Müşteri bulunamadı"));
+		String current = c.getDescription();
+		c.replaceDescription(current.isBlank() ? block : current.stripTrailing() + "\n\n" + block);
 	}
 
 	@Transactional

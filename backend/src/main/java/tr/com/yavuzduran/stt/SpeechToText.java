@@ -6,10 +6,11 @@ import java.nio.file.Path;
 public interface SpeechToText {
 
 	/**
-	 * @param audio any format ffmpeg can read (webm/opus, mp4/aac, ogg, wav, mp3)
+	 * @param audio       the uploaded recording
+	 * @param contentType its accepted media type; decides the decoder, the file's own content never does
 	 * @return the transcript, possibly empty for silence
 	 * @throws TranscriptionException when the tools fail or time out
 	 */
-	String transcribe(Path audio);
+	String transcribe(Path audio, String contentType);
 
 }

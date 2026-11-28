@@ -38,8 +38,20 @@ class WhisperCliSpeechToText implements SpeechToText {
 		this.slots = new Semaphore(Math.max(1, settings.maxConcurrent()), true);
 	}
 
+	/**
+	 * Container format per accepted media type. ffmpeg is never allowed to guess the format from the content: a
+	 * crafted upload (e.g. an HLS playlist) could otherwise make it read other files on the server.
+	 */
+	private static final java.util.Map<String, String> DEMUXERS = java.util.Map.of("audio/webm", "matroska",
+			"video/webm", "matroska", "audio/ogg", "ogg", "audio/mp4", "mov", "audio/x-m4a", "mov", "audio/aac", "aac",
+			"audio/mpeg", "mp3", "audio/wav", "wav", "audio/x-wav", "wav");
+
 	@Override
-	public String transcribe(Path audio) {
+	public String transcribe(Path audio, String contentType) {
+		String demuxer = DEMUXERS.get(contentType);
+		if (demuxer == null) {
+			throw new TranscriptionException("Unsupported audio type " + contentType);
+		}
 		Path work = null;
 		try {
 			slots.acquire();
@@ -47,7 +59,8 @@ class WhisperCliSpeechToText implements SpeechToText {
 				Path model = ensureModel();
 				work = Files.createTempDirectory("stt-");
 				Path wav = work.resolve("input.wav");
-				run(List.of(settings.ffmpegBinary(), "-nostdin", "-loglevel", "error", "-y", "-i", audio.toString(),
+				run(List.of(settings.ffmpegBinary(), "-nostdin", "-loglevel", "error", "-y", "-protocol_whitelist",
+						"file", "-f", demuxer, "-i", audio.toString(), "-map", "0:a:0", "-vn",
 						"-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav.toString()), work, "ffmpeg");
 				run(List.of(settings.whisperBinary(), "-m", model.toString(), "-l", settings.language(), "-t",
 						String.valueOf(settings.threads()), "-nt", "-np", "-otxt", "-of",
