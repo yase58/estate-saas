@@ -1,195 +1,230 @@
-# Emlak CRM, Sesli Not ve Ortak Portföy Havuzu Platformu (SaaS) — Teknik & Ürün Mimari Dokümanı
+# Real Estate CRM, Voice Notes and Shared Listing Pool Platform (SaaS) — Technical & Product Architecture
 
-Bu doküman; emlak danışmanlarının sahada (mobil ve masaüstü) müşteri, görüşme, proje ve portföy verilerini tek bir merkezde toplaması, sesli notlarını otomatik olarak yazıya döktürmesi ve çok kiracılı (multi-tenant) bir SaaS yapısında diğer emlakçılarla ortak portföy kümesi oluşturması için hazırlanmış **uçtan uca sistem ve faz yol haritası** dokümanıdır.
+This document describes the end-to-end system and phased roadmap for a platform where real-estate agents collect
+customer, conversation, project and listing data in one place from the field (mobile and desktop), have their voice
+notes transcribed automatically, and — in a multi-tenant SaaS setup — build a shared listing pool with other
+real-estate offices.
 
-> **Temel Prensipler**
-> * MVP yalnızca **Faz 1**'dir.
-> * **Faz 1–5 yapay zeka (LLM) içermez.** Veriler kullanıcıdan **formlarla** alınır; sesli notlar yalnızca **sunucuda lokal çalışan** bir ses → yazı motoruyla metne çevrilip açıklama alanına eklenir. Puanlama, eşleştirme ve uyarılar **kural tabanlıdır**.
-> * Yapay zeka destekli otomatik çıkarım ve yorumlama **Faz 6**'da, **opsiyonel bir eklenti** olarak gelir; kapalıyken sistem eksiksiz çalışır.
-> * Sistem ilk günden itibaren çok kiracılı (`tenant_id`) ve ortak portföy havuzuna (`shared pool`) evrilebilecek şekilde tasarlanır.
-> * Altyapı minimumdur: **PostgreSQL + tek backend + tek frontend**. Ayrı kuyruk, cache, arama veya vektör servisi yoktur.
+> **Core principles**
+> * The MVP is **Phase 1** only.
+> * **Phases 1–5 contain no AI (LLM).** Data is entered through **forms**; voice notes are only transcribed by a
+>   speech-to-text engine **running locally on the server** and appended to the description. Scoring, matching and
+>   alerts are **rule-based**.
+> * AI-assisted extraction and interpretation arrive in **Phase 6** as an **optional add-on**; with it switched off the
+>   system is fully functional.
+> * The system is multi-tenant (`tenant_id`) from day one and designed to grow into a shared listing pool.
+> * Infrastructure is minimal: **PostgreSQL + one backend + one frontend**. No separate queue, cache, search or
+>   vector service.
 
----
-
-## 1. Vizyon ve Temel İş Akışları
-
-### 1.1. Müşteri & Görüşme Yönetimi (Sesli Not + Form)
-* Danışman hem mobil (PWA) hem web/masaüstü arayüzden müşteri kartını açar veya hızlı not ekranında müşteriyi arayıp seçer (yoksa yeni müşteri formu açılır).
-* **Sesli not:** Danışman tek tuşla konuşur. Örneğin: *"Ahmet Bey aradı, İncek Royal ile ilgileniyor, bütçesi 14 milyon civarı. Yarın 15:00'te ödeme planını konuşacağız."*
-* Sistem:
-  1. Ses kaydını sunucuda lokal ses → yazı motoruyla metne çevirir.
-  2. Metni, tarih ve kaynak etiketiyle müşterinin **görüşme geçmişine** ve **açıklama** alanına ekler (eski kayıtlar korunur).
-  3. Danışman metni düzeltebilir.
-* **Yapılandırılmış alanlar formla girilir:** sıcaklık durumu (`Soğuk`, `Ilık`, `Sıcak`, `Olumlu`, `Pasif`), **0–100 sıcaklık puanı**, bütçe (alt-üst limit, para birimi, takas/kredi notu), proje etiketleri.
-* **Takip:** Aynı ekrandaki "Geri dönüş / Arama planla" formundan tarih-saat ve konu girilir; sistem **Yarın Yapılacaklar / Görevler & Takvim** ekranına görev ekler.
-
-### 1.2. Proje Bazlı Yönetim & Hazır Müşteri Sunum Metni
-* Proje bazlı kategoriler ve detay kartları bulunur (ör. *Cuse 1070*, *İncek Royal*, *İncek Zirve* vb.).
-* Müşteri kartlarında ilgili proje etiketleri ve **bütçe kutucuğu** yer alır.
-* **Proje Sayfası:** Konum, m², oda tipleri, fiyat aralıkları, ödeme planları, teslim tarihi ve avantajlar **form alanlarıyla** girilir. Danışman projeyi sesli de anlatabilir; anlatım metne çevrilip proje açıklamasına eklenir.
-* Proje alanlarından **şablon tabanlı** kısa sunum/paylaşım metni üretilir; tek tıkla kopyalanıp WhatsApp/SMS ile paylaşılır.
-* Proje sayfasına görseller yüklenir ve paylaşım akışına bağlanır.
-
-### 1.3. Klasik Gayrimenkul: Arayış, Hazır Portföy ve Eşleştirme (Match)
-* İki ana akış:
-  1. **Arayışlar:** Müşterinin aradığı bölge, ilçe/mahalle, m², oda sayısı, bütçe, tapu/kullanım durumu, aciliyet — formla kaydedilir.
-  2. **Hazır Portföyler:** Satılık/kiralık mevcut mülkler formla kaydedilir.
-* Her iki kayda da sesli not eklenebilir (metne çevrilip açıklamaya yazılır).
-* **Eşleştirme:** Arayışlar ile portföyler bölge, bütçe toleransı, m², oda sayısı ve mülk tipine göre **kural tabanlı** puanlanır (0–100); eşleşmeler listelenir ve görüşme/sunum aksiyonuna dönüştürülür.
-
-### 1.4. WhatsApp, Rehber Aktarımı ve Çok Kiracılı (SaaS) Ortak Havuz
-* Danışman telefon rehberini (vCard/CSV) sisteme aktararak müşteri tabanını oluşturur.
-* WhatsApp sohbet dışa aktarımları (`.txt/.zip`) içe aktarılır ve ilgili müşterinin görüşme geçmişine eklenir.
-* **SaaS & Ortak Küme Modeli:**
-  * Ana yönetici/kurucu ofis sistemi yönetir; diğer emlak ofisleri/danışmanlar sisteme kiracı (`Tenant`) olarak dahil olur.
-  * Her ofisin müşteri/görüşme verisi **izole** kalır; izin verilen **ortak portföy / arz-talep kümesinde** (`Shared Pool`) emlakçılar arası ortak envanter ve eşleştirme ağı kurulur.
-  * Görünürlük kuralları: `PRIVATE`, `POOL_MASKED`, `POOL_OPEN`.
+**Developers / agents:** see [CLAUDE.md](CLAUDE.md) for commands and conventions, [docs/adr/](docs/adr/) for
+architecture decisions and [docs/deployment.md](docs/deployment.md) for deployment.
 
 ---
 
-## 2. Teknoloji Seçimleri
+## 1. Vision and Core Workflows
 
-| Katman | Seçim | Not |
+### 1.1. Customer & Conversation Management (Voice Note + Forms)
+* The agent opens a customer card from the mobile (PWA) or web/desktop UI, or searches and selects the customer on the
+  quick-note screen (a new-customer form opens if none exists).
+* **Voice note:** the agent taps once and speaks. Example: *"Mr. Ahmet called, he is interested in İncek Royal, budget
+  around 14 million. We'll talk about the payment plan tomorrow at 15:00."*
+* The system:
+  1. Transcribes the recording on the server with a local speech-to-text engine.
+  2. Appends the text, labelled with date and source, to the customer's **interaction history** and **description**
+     (existing content is preserved).
+  3. Lets the agent correct the text.
+* **Structured fields are entered via forms:** temperature status (`Cold`, `Warm`, `Hot`, `Positive`, `Passive`),
+  **heat score 0–100**, budget (min/max, currency, trade-in/mortgage note), project tags.
+* **Follow-up:** the "Call back / schedule" form on the same screen takes a date-time and topic; the system adds a task
+  to the **Tomorrow's To-Do / Tasks & Calendar** view.
+
+### 1.2. Project-Based Management & Ready-to-Send Pitch Text
+* Projects have categories and detail cards (e.g. *Cuse 1070*, *İncek Royal*, *İncek Zirve*).
+* Customer cards show related project tags and a **budget box**.
+* **Project page:** location, m², room types, price ranges, payment plans, delivery date and highlights are entered as
+  **form fields**. The agent can also describe the project by voice; the description is transcribed and appended to
+  the project description.
+* A short **template-based** pitch text is generated from the project fields and shared via WhatsApp/SMS with one tap.
+* Images are uploaded to the project page and attached to the sharing flow.
+
+### 1.3. Classic Real Estate: Inquiries, Listings and Matching
+* Two main flows:
+  1. **Inquiries:** what the customer is looking for — region, district/neighbourhood, m², rooms, budget, title-deed /
+     usage status, urgency — captured via a form.
+  2. **Listings:** properties available for sale/rent, captured via a form.
+* Voice notes can be attached to both (transcribed and appended to the description).
+* **Matching:** inquiries and listings are scored **rule-based** (0–100) on region, budget tolerance, m², rooms and
+  property type; matches are listed and turned into call/pitch actions.
+
+### 1.4. WhatsApp, Contact Import and the Multi-Tenant Shared Pool
+* The agent imports their phone contacts (vCard/CSV) to build the customer base.
+* WhatsApp chat exports (`.txt/.zip`) are imported and attached to the matching customer's interaction history.
+* **SaaS & shared pool model:**
+  * The founding office administers the platform; other offices/agents join as tenants.
+  * Each office's customer/conversation data stays **isolated**; in the permitted **shared listing / supply-demand
+    pool** offices share inventory and matching.
+  * Visibility rules: `PRIVATE`, `POOL_MASKED`, `POOL_OPEN`.
+
+---
+
+## 2. Technology Choices
+
+| Layer | Choice | Notes |
 |---|---|---|
-| Veritabanı | **PostgreSQL** | Tenant izolasyonu için Row-Level Security, bulanık arama için `pg_trgm` |
-| Backend | **Java 25 + Spring Boot 4** | Modüler monolit; Spring Security (JWT), Spring Data JPA (Hibernate `@TenantId`), Flyway |
-| Arka plan işleri | **JobRunr** (Postgres üzerinde) | Ses → yazı işleri, zamanlanmış hatırlatmalar; ayrı kuyruk servisi yok |
-| Ses → Yazı | **whisper.cpp** (lokal, `whisper-jni` ile backend içinde) | Dış servis yok, ses kaydı sunucudan çıkmaz (KVKK) |
-| Frontend | **React + Vite + TypeScript (PWA)** | Mobilde uygulama gibi kurulur; mikrofon kaydı tarayıcıdan |
-| Dosya depolama | Sunucu diski (ileride S3 uyumlu depolamaya taşınabilir) | Ses kayıtları ve görseller |
-| Yardımcı kütüphaneler | libphonenumber, Apache POI, OpenCSV, ez-vcard | Telefon normalizasyonu, Excel/CSV, vCard |
-| Test | JUnit + Testcontainers | Gerçek Postgres ile tenant izolasyon testleri |
+| Database | **PostgreSQL 18** | Row-level security for tenant isolation, `pg_trgm` for fuzzy search |
+| Backend | **Java 25 + Spring Boot 4.1 (Maven)** | Modular monolith, package `tr.com.yavuzduran`; Spring Security (JWT), Spring Data JPA (Hibernate `@TenantId`), Flyway |
+| Background jobs | **JobRunr** (on PostgreSQL) | Speech-to-text jobs, scheduled reminders; no separate queue service |
+| Speech-to-text | **whisper.cpp** (local, in-process via JNI) | No external service; audio never leaves the server (KVKK) |
+| Frontend | **React + Vite + TypeScript (PWA)** | Installable on phones; microphone recording in the browser |
+| File storage | Server disk volume (can move to S3-compatible storage later) | Audio recordings and images |
+| Helper libraries | libphonenumber, Apache POI, OpenCSV, ez-vcard | Phone normalisation, Excel/CSV, vCard |
+| Tests | JUnit + Testcontainers | Tenant-isolation tests against real PostgreSQL |
+| Deployment | **Coolify** (single Docker Compose stack) | Only the frontend is public; nginx proxies `/api` to the backend |
 
 ---
 
-## 3. Yüksek Seviyeli Sistem Mimarisi
+## 3. High-Level System Architecture
 
 ```text
 +-----------------------------------------------------------------------+
-|                    FRONTEND (React PWA)                               |
-|  - Müşteri Kartı & Formlar        - Proje & Portföy Ekranları         |
-|  - Tek Tuş Ses Kaydı              - Yarın Yapılacaklar / Takvim       |
-|  - Eşleştirme & SaaS Yönetim Paneli                                   |
+|                    FRONTEND (React PWA, nginx)                        |
+|  - Customer card & forms          - Project & listing screens         |
+|  - One-tap voice recording        - Tomorrow's to-do / calendar       |
+|  - Matching & SaaS admin panel                                        |
 +-----------------------------------+-----------------------------------+
-                                    | HTTPS / REST
+                                    | HTTPS / REST (/api, same origin)
                                     v
 +-----------------------------------------------------------------------+
-|                 BACKEND (Spring Boot, modüler monolit)                |
-|  Auth / RBAC / Tenant Context (JWT: tenant_id, user_id, role)         |
-|  Modüller: customer, interaction, task, project, listing,             |
-|            matching, import, tenant, audit                            |
-|  Arka plan işleri (JobRunr): ses -> yazı (whisper.cpp), hatırlatma    |
+|                 BACKEND (Spring Boot, modular monolith)               |
+|  Auth / RBAC / tenant context (JWT: tenant_id, user_id, role)         |
+|  Modules: customer, interaction, task, project, listing, inquiry,     |
+|           matching, importing, tenant, audit                          |
+|  Background jobs (JobRunr): speech-to-text (whisper.cpp), reminders   |
 +-------------------+-------------------------------+-------------------+
                     |                               |
                     v                               v
 +-------------------------------+   +-----------------------------------+
-|         POSTGRESQL            |   |        DOSYA DEPOLAMA             |
-| - İlişkisel veri + RLS        |   | - Ses kayıtları                   |
-| - İş kuyruğu tabloları        |   | - Proje / portföy görselleri      |
-| - pg_trgm bulanık arama       |   |                                   |
+|         POSTGRESQL            |   |          FILE STORAGE             |
+| - Relational data + RLS       |   | - Audio recordings                |
+| - Job queue tables            |   | - Project / listing images        |
+| - pg_trgm fuzzy search        |   |                                   |
 +-------------------------------+   +-----------------------------------+
 
-Faz 6 (opsiyonel): backend içinde "ai" modülü -> harici LLM API
+Phase 6 (optional): "ai" module inside the backend -> external LLM API
 ```
 
 ---
 
-## 4. Faz Bazlı Geliştirme Yol Haritası
+## 4. Phased Roadmap
 
-### Faz 1 — MVP (Çekirdek CRM, Sesli Not, Sıcaklık Puanı ve Takvim)
-**Hedef:** Danışmanın günlük iş yükünü anında hafifleten, sahada sesli not ve formlarla müşterilerini ve yarınki aramalarını yönetebileceği çalışan ilk sürüm.
+### Phase 1 — MVP (Core CRM, Voice Notes, Heat Score and Calendar)
+**Goal:** a working first release that immediately lightens the agent's daily workload: manage customers and
+tomorrow's calls in the field with voice notes and forms.
 
-* **Kimlik & Temel Yapı:** Kullanıcı girişi, temel tenant yapısı, rol tanımları (`SUPER_ADMIN`, `TENANT_ADMIN`, `AGENT`).
-* **Müşteri Kartı:** Ad Soyad, Telefon, Durum/Sıcaklık, Sıcaklık Puanı (0–100), Bütçe, Proje etiketi ve Açıklama — hepsi formla düzenlenir.
-* **Sesli Not → Açıklama:**
-  * Mobil ve web üzerinden ses kaydı alma veya metin yazma.
-  * Ses kaydının lokal motorla metne çevrilmesi ve tarih/kaynak etiketiyle görüşme geçmişine + açıklamaya eklenmesi.
-* **Görev & Yarın Yapılacaklar / Takvim:**
-  * Formdan girilen geri dönüş tarih-saatiyle görev/hatırlatıcı oluşturma.
-  * "Yarın Yapılacaklar" listesi (kim, hangi numara, saat kaçta, hangi proje/konu için aranacak).
-* **Temel Liste & Filtreleme:** Sıcaklığa, puana, projeye ve arama tarihine göre listeleme ve arama.
+* **Identity & foundation:** login, basic tenant structure, roles (`SUPER_ADMIN`, `TENANT_ADMIN`, `AGENT`).
+* **Customer card:** full name, phone, status/temperature, heat score (0–100), budget, project tag and description —
+  all editable via forms.
+* **Voice note → description:**
+  * Record audio or type text from mobile and web.
+  * Transcribe locally and append to interaction history + description with date/source labels.
+* **Tasks & tomorrow's to-do / calendar:**
+  * Create tasks/reminders from the follow-up date-time entered in the form.
+  * "Tomorrow's To-Do" list (who, which number, what time, which project/topic).
+* **Basic lists & filters:** list and search by temperature, score, project and call date.
 
-### Faz 2 — Proje Yönetimi, Görseller ve Klasik Portföy/Arayış
-**Hedef:** Proje satış süreçlerini hızlandırmak ve klasik gayrimenkulde arayış + portföy kayıtlarını bir araya getirmek.
+### Phase 2 — Project Management, Images and Classic Listings/Inquiries
+**Goal:** speed up project sales and bring classic inquiry + listing records together.
 
-* **Proje Modülü:**
-  * Proje kartları ve kategori/etiket sistemi.
-  * Proje detaylarının formla girilmesi; sesli anlatımın metne çevrilip proje açıklamasına eklenmesi.
-  * Proje alanlarından şablon tabanlı sunum/paylaşım metni (kopyala / paylaş).
-  * Proje görselleri yükleme, sıralama ve proje kartıyla ilişkilendirme.
-* **Klasik Gayrimenkul — Arayış & Hazır Portföy:**
-  * Arayış kayıt formu (bölge, bütçe, m², oda, kullanım/tapu, aciliyet, notlar).
-  * Hazır Portföy kayıt formu ve mülk detayları/görselleri.
-  * Müşteri kartlarıyla arayış ve portföy kayıtlarının ilişkilendirilmesi.
+* **Project module:**
+  * Project cards and category/tag system.
+  * Project details via forms; spoken descriptions transcribed and appended to the project description.
+  * Template-based pitch/sharing text from project fields (copy / share).
+  * Upload, order and attach project images.
+* **Classic real estate — inquiries & listings:**
+  * Inquiry form (region, budget, m², rooms, usage/title deed, urgency, notes).
+  * Listing form with property details/images.
+  * Link inquiries and listings to customer cards.
 
-### Faz 3 — Kural Tabanlı Eşleştirme, Rehber ve WhatsApp Aktarımı
-**Hedef:** Veri girişini rehber ve WhatsApp aktarımlarıyla hızlandırmak; arayış-portföy eşleştirmesini otomatikleştirmek.
+### Phase 3 — Rule-Based Matching, Contact Import and WhatsApp Import
+**Goal:** speed up data entry with contact and WhatsApp imports; automate inquiry–listing matching.
 
-* **Eşleştirme (Matching) Motoru:** Arayış ve portföyler arasında kriter bazlı uygunluk skoru (0–100), eşleşme gerekçeleri ve öneri listesi.
-* **Rehber Aktarımı:** vCard/CSV ile toplu kişi aktarma, telefon normalizasyonu, yinelenen kayıt tespiti ve birleştirme.
-* **WhatsApp Aktarımı:** Sohbet dışa aktarımlarının (`.txt/.zip`) içe alınması, telefon numarasıyla müşteriye bağlanması ve görüşme geçmişinde gösterilmesi.
+* **Matching engine:** criteria-based fit score (0–100) between inquiries and listings, match reasons and a
+  suggestion list.
+* **Contact import:** bulk import via vCard/CSV, phone normalisation, duplicate detection and merging.
+* **WhatsApp import:** import chat exports (`.txt/.zip`), link to customers by phone number and show in the
+  interaction history.
 
-### Faz 4 — Çok Kiracılı SaaS Altyapısı ve Ortak Portföy Kümesi
-**Hedef:** Sistemin platform sahibince yönetilen, diğer emlakçıların katıldığı ve ortak portföy/eşleştirme havuzu sunan çok kiracılı bir SaaS ürününe dönüşmesi.
+### Phase 4 — Multi-Tenant SaaS and Shared Listing Pool
+**Goal:** turn the system into a multi-tenant SaaS run by the platform owner, joined by other offices, offering a
+shared listing/matching pool.
 
-* **Multi-Tenant SaaS Yönetimi:** Ofis/ekip yönetimi, kullanıcı davet ve roller, abonelik/kota (kullanıcı sayısı, ses → yazı dakikası, depolama) ve Super Admin paneli.
-* **Ortak Küme (Shared Pool) & Görünürlük:**
-  * **Özel (`PRIVATE`):** Sadece kendi ofisinde görünür.
-  * **Ortak Havuz — İletişim Gizli (`POOL_MASKED`):** Detaylar ve eşleşme görünür; iletişim bilgisi talep/onay ile açılır.
-  * **Ortak Havuz — Açık (`POOL_OPEN`):** Tanımlı ortak ağda doğrudan görünür.
-* **Çapraz Eşleştirme & İşbirliği:** Ofisler arası eşleşme bildirimleri, iletişim talebi akışı ve kaynak/komisyon notları.
+* **Multi-tenant SaaS administration:** office/team management, user invitations and roles, subscription/quotas (users,
+  speech-to-text minutes, storage) and a super-admin panel.
+* **Shared pool & visibility:**
+  * **Private (`PRIVATE`):** visible only within the office.
+  * **Pool — contact masked (`POOL_MASKED`):** details and matches visible; contact data revealed on request/approval.
+  * **Pool — open (`POOL_OPEN`):** directly visible in the defined network.
+* **Cross-office matching & collaboration:** cross-office match notifications, contact-request flow and
+  source/commission notes.
 
-### Faz 5 — Bildirimler, Analitik ve Dış Ekosistem
-**Hedef:** Proaktif (kural tabanlı) hatırlatmalar, performans analitiği ve veri taşınabilirliği.
+### Phase 5 — Notifications, Analytics and External Ecosystem
+**Goal:** proactive (rule-based) reminders, performance analytics and data portability.
 
-* **Bildirimler:** Günlük sabah özeti (bugünkü aramalar, geciken takipler, yeni eşleşmeler), belirli süre temas edilmeyen `Sıcak/Olumlu` müşteriler için uyarı, push bildirimleri.
-* **Analitik & Raporlama:** Proje bazlı talep yoğunluğu, bütçe dağılımı, sıcaklık hunisi, danışman görüşme/dönüşüm metrikleri.
-* **Dış Entegrasyonlar:** Excel/CSV dışa aktarım, denetim kaydı (`Audit Log`).
+* **Notifications:** daily morning summary (today's calls, overdue follow-ups, new matches), alerts for `Hot/Positive`
+  customers not contacted for a configurable number of days, push notifications.
+* **Analytics & reporting:** demand per project, budget distribution, temperature funnel, agent conversation /
+  conversion metrics.
+* **External integrations:** Excel/CSV export, audit log.
 
-### Faz 6 — Yapay Zeka Eklentisi (Opsiyonel)
-**Hedef:** Önceki fazlarda formla yapılan işleri, isteyen ofisler için yapay zekayla hızlandırmak. Ofis bazında açılıp kapatılabilir; AI çıktıları her zaman **öneri/taslak** olarak sunulur ve kullanıcı onayı olmadan kayda yazılmaz.
+### Phase 6 — AI Add-on (Optional)
+**Goal:** speed up, for offices that want it, the work done with forms and rules in earlier phases. Toggleable per
+office; AI output is always a **suggestion/draft** and never written without user approval.
 
-* **Görüşme Notundan Otomatik Form Doldurma:** Transkriptten müşteri eşleşmesi, bütçe, proje, sıcaklık ve takip tarihinin çıkarılıp formun önceden doldurulması.
-* **Not Düzenleme & Sıcaklık Önerisi:** Açıklamanın düzenli cümlelerle özetlenmesi, puan/sıcaklık önerisi.
-* **AI Sunum Metni:** Proje anlatımından yapılandırılmış veri ve ikna edici paylaşım metni.
-* **WhatsApp Yorum Agent'ı:** Sohbetlerden niyet, bütçe/bölge ipucu, tereddüt/aciliyet sinyallerinin ayrı bir "AI Yorumu" alanına özetlenmesi.
+* **Auto-fill forms from conversation notes:** extract customer match, budget, project, temperature and follow-up date
+  from the transcript and pre-fill the form.
+* **Note summarisation & temperature suggestion:** tidy summary of the description, score/temperature suggestion.
+* **AI pitch text:** structured data and persuasive sharing text from a spoken project description.
+* **WhatsApp comment agent:** summarise intent, budget/region hints, hesitation/urgency signals from chats into a
+  separate "AI comment" field.
 
 ---
 
-## 5. Çekirdek Veri Modeli (Kavramsal)
+## 5. Core Data Model (Conceptual)
 
-| Varlık | Temel Alanlar | İlişkiler |
+| Entity | Key fields | Relations |
 |---|---|---|
-| **Tenant** (Ofis/Kiracı) | `id`, `name`, `plan`, `pool_policy`, `status` | Users, Customers, Projects, Listings, Inquiries |
-| **User** (Kullanıcı) | `id`, `tenant_id`, `name`, `email`, `phone`, `role` | Tasks, Interactions |
-| **Customer** (Müşteri) | `id`, `tenant_id`, `full_name`, `phone`, `temperature` (`COLD`/`WARM`/`HOT`/`POSITIVE`/`PASSIVE`), `heat_score` (0–100), `budget_min`, `budget_max`, `currency`, `description`, `last_contact_at` | Interactions, Tasks, Projects, Inquiries |
-| **Interaction** (Görüşme/Not) | `id`, `tenant_id`, `customer_id`, `user_id`, `source` (`VOICE`/`TEXT`/`WHATSAPP`), `audio_path`, `transcript`, `transcription_status`, `created_at` | Customer |
-| **Task** (Görev/Takvim) | `id`, `tenant_id`, `user_id`, `customer_id`, `title`, `due_at`, `status` | Customer, User |
-| **Project** (Proje) | `id`, `tenant_id`, `name`, `tag`, `location`, `room_types`, `price_min`, `price_max`, `payment_plan`, `delivery_date`, `description`, `status` | ProjectMedia, Customers |
-| **ProjectMedia** (Proje Görseli) | `id`, `project_id`, `path`, `caption`, `sort_order` | Project |
-| **Inquiry** (Arayış) | `id`, `tenant_id`, `customer_id`, `city`, `district`, `neighborhood`, `budget_min`, `budget_max`, `sqm_min`, `sqm_max`, `rooms`, `sharing_scope` (`PRIVATE`/`POOL_MASKED`/`POOL_OPEN`), `notes` | Customer, Matches |
-| **Listing** (Hazır Portföy) | `id`, `tenant_id`, `owner_user_id`, `title`, `city`, `district`, `price`, `sqm`, `rooms`, `sharing_scope`, `status` | ListingMedia, Matches |
-| **Match** (Eşleştirme) | `id`, `inquiry_id`, `listing_id`, `score` (0–100), `match_reasons`, `status` | Inquiry, Listing |
+| **Tenant** (office) | `id`, `name`, `plan`, `pool_policy`, `status` | Users, Customers, Projects, Listings, Inquiries |
+| **User** | `id`, `tenant_id`, `name`, `email`, `phone`, `role` | Tasks, Interactions |
+| **Customer** | `id`, `tenant_id`, `full_name`, `phone`, `temperature` (`COLD`/`WARM`/`HOT`/`POSITIVE`/`PASSIVE`), `heat_score` (0–100), `budget_min`, `budget_max`, `currency`, `description`, `last_contact_at` | Interactions, Tasks, Projects, Inquiries |
+| **Interaction** (conversation/note) | `id`, `tenant_id`, `customer_id`, `user_id`, `source` (`VOICE`/`TEXT`/`WHATSAPP`), `audio_path`, `transcript`, `transcription_status`, `created_at` | Customer |
+| **Task** (calendar) | `id`, `tenant_id`, `user_id`, `customer_id`, `title`, `due_at`, `status` | Customer, User |
+| **Project** | `id`, `tenant_id`, `name`, `tag`, `location`, `room_types`, `price_min`, `price_max`, `payment_plan`, `delivery_date`, `description`, `status` | ProjectMedia, Customers |
+| **ProjectMedia** | `id`, `tenant_id`, `project_id`, `path`, `caption`, `sort_order` | Project |
+| **Inquiry** | `id`, `tenant_id`, `customer_id`, `city`, `district`, `neighborhood`, `budget_min`, `budget_max`, `sqm_min`, `sqm_max`, `rooms`, `sharing_scope` (`PRIVATE`/`POOL_MASKED`/`POOL_OPEN`), `notes` | Customer, Matches |
+| **Listing** | `id`, `tenant_id`, `owner_user_id`, `title`, `city`, `district`, `price`, `sqm`, `rooms`, `sharing_scope`, `status` | ListingMedia, Matches |
+| **Match** | `id`, `inquiry_id`, `listing_id`, `score` (0–100), `match_reasons`, `status` | Inquiry, Listing |
 
-> Faz 6'da `Customer` tablosuna ayrı bir `ai_comment` alanı ve AI önerilerini tutan tablo eklenir; danışmanın kendi açıklaması ile AI çıktısı asla aynı alanda tutulmaz.
+> In Phase 6 a separate `ai_comment` field and a table for AI suggestions are added to `Customer`; the agent's own
+> description and AI output are never stored in the same field.
 
 ---
 
-## 6. Ses İşleme, Kurallar ve Güvenlik
+## 6. Voice Processing, Rules and Security
 
-### 6.1. Ses → Yazı Akışı (Faz 1'den itibaren)
+### 6.1. Speech-to-Text Flow (from Phase 1)
 ```text
-Tarayıcıda kayıt -> yükleme -> Interaction (PENDING) -> arka plan işi
-  -> whisper.cpp (lokal) -> transcript -> açıklamaya tarih/kaynak etiketiyle ekleme (DONE)
+Browser recording -> upload -> Interaction (PENDING) -> background job
+  -> whisper.cpp (local) -> transcript -> appended to description with date/source label (DONE)
 ```
-* Ses kaydı ve metin sunucudan dışarı çıkmaz.
-* Mevcut açıklama asla silinmez; yeni metin tarih ve kaynak etiketiyle eklenir; danışman düzeltebilir.
+* Audio and text never leave the server.
+* The existing description is never deleted; new text is appended with date and source labels; the agent can edit it.
 
-### 6.2. Sıcaklık ve Puanlama
-* Etiket (`Soğuk`, `Ilık`, `Sıcak`, `Olumlu`, `Pasif`) ve sayısal puan (0–100) danışman tarafından formla girilir.
-* Faz 5'te kural tabanlı uyarılar (ör. X gündür temas edilmeyen sıcak müşteri) eklenir.
+### 6.2. Temperature and Scoring
+* Label (`Cold`, `Warm`, `Hot`, `Positive`, `Passive`) and numeric score (0–100) are entered by the agent via forms.
+* Phase 5 adds rule-based alerts (e.g. a hot customer not contacted for X days).
 
-### 6.3. Veri Güvenliği, İzin ve KVKK
-* Ses kayıtları, rehber verileri ve WhatsApp mesajları hassas kişisel veri içerir; erişim yetkisi (RBAC), tenant izolasyonu (RLS) ve silme/saklama politikaları uygulanır.
-* Ortak havuzda veri paylaşımı açık kurala/onaya dayanır.
-* Faz 6 açıldığında hangi verinin harici bir AI servisine gönderileceği ofis bazında açıkça onaylanır.
+### 6.3. Data Security, Consent and KVKK
+* Audio recordings, contacts and WhatsApp messages are sensitive personal data; access control (RBAC), tenant
+  isolation (RLS) and deletion/retention policies apply.
+* Sharing data in the pool is based on explicit rules/consent.
+* When Phase 6 is enabled, each office explicitly approves which data may be sent to an external AI service.
