@@ -76,6 +76,10 @@ public class Task extends TenantEntity {
 		this.dueAt = dueAt;
 	}
 
+	public void reassign(UUID assigneeUserId) {
+		this.assigneeUserId = assigneeUserId;
+	}
+
 	public void complete(Instant at) {
 		this.doneAt = at;
 	}

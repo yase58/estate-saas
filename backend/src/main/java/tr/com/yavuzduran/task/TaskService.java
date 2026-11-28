@@ -10,12 +10,14 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import tr.com.yavuzduran.auth.CurrentUser;
 import tr.com.yavuzduran.common.NotFoundException;
 import tr.com.yavuzduran.customer.Customer;
+import tr.com.yavuzduran.customer.CustomerReassigned;
 import tr.com.yavuzduran.customer.CustomerService;
 import tr.com.yavuzduran.task.dto.AgendaResponse;
 import tr.com.yavuzduran.task.dto.TaskResponse;
@@ -99,6 +101,13 @@ public class TaskService {
 			.filter(t -> user.isOfficeAdmin() || t.getAssigneeUserId().equals(user.userId()))
 			.toList();
 		return responses(user, open);
+	}
+
+	/** Open follow-ups move with the customer, so the previous agent keeps no tasks (or notes) about them. */
+	@EventListener
+	void onCustomerReassigned(CustomerReassigned event) {
+		tasks.findByCustomerIdAndAssigneeUserIdAndDoneAtIsNull(event.customerId(), event.fromUserId())
+			.forEach(t -> t.reassign(event.toUserId()));
 	}
 
 	private Task visible(CurrentUser user, UUID id) {

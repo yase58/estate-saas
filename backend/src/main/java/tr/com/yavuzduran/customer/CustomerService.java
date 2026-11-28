@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,11 +43,15 @@ public class CustomerService {
 
 	private final PhoneNumbers phones;
 
-	CustomerService(CustomerRepository customers, CustomerSearch search, UserService users, PhoneNumbers phones) {
+	private final ApplicationEventPublisher events;
+
+	CustomerService(CustomerRepository customers, CustomerSearch search, UserService users, PhoneNumbers phones,
+			ApplicationEventPublisher events) {
 		this.customers = customers;
 		this.search = search;
 		this.users = users;
 		this.phones = phones;
+		this.events = events;
 	}
 
 	@Transactional(readOnly = true)
@@ -101,7 +106,11 @@ public class CustomerService {
 	@Transactional
 	public CustomerResponse update(CurrentUser user, UUID id, CustomerRequest request, boolean allowDuplicatePhone) {
 		var customer = visible(user, id);
-		customer.assignTo(resolveOwner(user, request.ownerUserId(), customer.getOwnerUserId()));
+		UUID previousOwner = customer.getOwnerUserId();
+		customer.assignTo(resolveOwner(user, request.ownerUserId(), previousOwner));
+		if (!previousOwner.equals(customer.getOwnerUserId())) {
+			events.publishEvent(new CustomerReassigned(id, previousOwner, customer.getOwnerUserId()));
+		}
 		apply(customer, request, allowDuplicatePhone);
 		return toResponse(customer, ownerNames());
 	}

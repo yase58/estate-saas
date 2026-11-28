@@ -12,4 +12,6 @@ interface TaskRepository extends JpaRepository<Task, UUID> {
 
 	List<Task> findByCustomerIdAndDoneAtIsNullOrderByDueAt(UUID customerId);
 
+	List<Task> findByCustomerIdAndAssigneeUserIdAndDoneAtIsNull(UUID customerId, UUID assigneeUserId);
+
 }

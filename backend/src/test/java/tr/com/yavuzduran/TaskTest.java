@@ -157,4 +157,66 @@ class TaskTest {
 			.getContentAsString(), "$.id");
 	}
 
+
+	@Test
+	void othersCannotEditReopenOrSeeTasksAndRowsStayUnchanged() throws Exception {
+		String id = task(agent, customerId, "Dokunulmaz", startOfToday.plus(Duration.ofMinutes(1)));
+		var outsider = fixtures.user(fixtures.office("Dış2"), Role.TENANT_ADMIN);
+		for (TestUser user : new TestUser[] { otherAgent, outsider }) {
+			mvc.perform(put("/tasks/" + id).with(xsrf())
+				.cookie(user.accessCookie())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"title\":\"ele geçirildi\",\"dueAt\":\"" + startOfToday + "\"}"))
+				.andExpect(status().isNotFound());
+			mvc.perform(post("/tasks/" + id + "/reopen").with(xsrf()).cookie(user.accessCookie()))
+				.andExpect(status().isNotFound());
+			mvc.perform(post("/tasks/" + id + "/done").with(xsrf()).cookie(user.accessCookie()))
+				.andExpect(status().isNotFound());
+			mvc.perform(delete("/tasks/" + id).with(xsrf()).cookie(user.accessCookie()))
+				.andExpect(status().isNotFound());
+		}
+		mvc.perform(get("/tasks/agenda").cookie(outsider.accessCookie()))
+			.andExpect(jsonPath("$.overdue").isEmpty())
+			.andExpect(jsonPath("$.todayTasks").isEmpty())
+			.andExpect(jsonPath("$.tomorrow").isEmpty())
+			.andExpect(jsonPath("$.later").isEmpty());
+		// the agenda shows only the caller's own tasks, also for the admin
+		mvc.perform(get("/tasks/agenda").cookie(admin.accessCookie())).andExpect(jsonPath("$.todayTasks").isEmpty());
+		mvc.perform(get("/tasks/agenda").cookie(agent.accessCookie()))
+			.andExpect(jsonPath("$.todayTasks[0].id").value(id))
+			.andExpect(jsonPath("$.todayTasks[0].title").value("Dokunulmaz"))
+			.andExpect(jsonPath("$.todayTasks[0].doneAt").doesNotExist());
+
+		mvc.perform(put("/customers/" + customerId + "/status").with(xsrf())
+			.cookie(outsider.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"temperature\":\"COLD\",\"score\":0}"))
+			.andExpect(status().isNotFound());
+		mvc.perform(get("/customers/" + customerId).cookie(agent.accessCookie()))
+			.andExpect(jsonPath("$.temperature").value("HOT"))
+			.andExpect(jsonPath("$.score").value(70));
+	}
+
+	@Test
+	void openTasksFollowTheCustomerWhenReassigned() throws Exception {
+		String open = task(agent, customerId, "Açık takip", startOfToday.plus(Duration.ofMinutes(1)));
+		String done = task(agent, customerId, "Bitmiş", startOfToday.plus(Duration.ofMinutes(2)));
+		mvc.perform(post("/tasks/" + done + "/done").with(xsrf()).cookie(agent.accessCookie()))
+			.andExpect(status().isOk());
+
+		mvc.perform(put("/customers/" + customerId).with(xsrf())
+			.cookie(admin.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"fullName\":\"Görevli Müşteri\",\"phone\":\"0532 999 88 77\",\"temperature\":\"HOT\","
+					+ "\"score\":70,\"tags\":[\"Deniz Konutları\"],\"ownerUserId\":\"" + otherAgent.id() + "\"}"))
+			.andExpect(status().isOk());
+
+		mvc.perform(get("/tasks/agenda").cookie(agent.accessCookie())).andExpect(jsonPath("$.todayTasks").isEmpty());
+		mvc.perform(get("/customers/" + customerId + "/tasks").cookie(agent.accessCookie()))
+			.andExpect(status().isNotFound());
+		mvc.perform(get("/tasks/agenda").cookie(otherAgent.accessCookie()))
+			.andExpect(jsonPath("$.todayTasks[*].id", Matchers.contains(open)))
+			.andExpect(jsonPath("$.todayTasks[0].customerName").value("Görevli Müşteri"));
+	}
+
 }
