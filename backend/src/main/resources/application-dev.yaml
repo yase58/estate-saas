@@ -1,0 +1,8 @@
+jobrunr:
+  dashboard:
+    enabled: true
+    port: 8000
+
+logging:
+  level:
+    tr.com.yavuzduran: DEBUG
