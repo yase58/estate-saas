@@ -49,8 +49,8 @@ class CustomerSearch {
 			params.put("maxScore", filter.maxScore().shortValue());
 		}
 		if (filter.tag() != null && !filter.tag().isBlank()) {
-			// Hibernate's array_position returns 0 (not null) when absent
-			where.append(" and array_position(c.tags, cast(:tag as String)) > 0");
+			// app_has_tag: case-insensitive element match (V7)
+			where.append(" and function('app_has_tag' as Boolean, c.tags, cast(:tag as String)) = true");
 			params.put("tag", filter.tag().trim());
 		}
 		if (filter.anyOfTags() != null) {
@@ -60,7 +60,7 @@ class CustomerSearch {
 			else {
 				var any = new StringBuilder();
 				for (int i = 0; i < filter.anyOfTags().size(); i++) {
-					any.append(i == 0 ? "" : " or ").append("array_position(c.tags, cast(:anyTag" + i + " as String)) > 0");
+					any.append(i == 0 ? "" : " or ").append("function('app_has_tag' as Boolean, c.tags, cast(:anyTag" + i + " as String)) = true");
 					params.put("anyTag" + i, filter.anyOfTags().get(i));
 				}
 				where.append(" and (").append(any).append(")");

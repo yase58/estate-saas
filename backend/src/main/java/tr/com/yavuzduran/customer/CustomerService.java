@@ -154,7 +154,9 @@ public class CustomerService {
 	@EventListener
 	void onProjectRenamed(ProjectRenamed event) {
 		for (Customer c : customers.findByTag(event.oldName())) {
-			c.replaceTags(normalizeTags(c.getTags().stream().map(t -> t.equals(event.oldName()) ? event.newName() : t).toList()));
+			String old = event.oldName().toLowerCase(TR);
+			c.replaceTags(normalizeTags(
+					c.getTags().stream().map(t -> t.toLowerCase(TR).equals(old) ? event.newName() : t).toList()));
 		}
 	}
 

@@ -104,7 +104,59 @@ class ProjectTest {
 			.andExpect(status().isNotFound());
 		mvc.perform(delete("/projects/" + id).with(xsrf()).cookie(outsider.accessCookie()))
 			.andExpect(status().isNotFound());
-		mvc.perform(get("/projects/" + id).cookie(agent.accessCookie())).andExpect(jsonPath("$.name").value("Gizli Proje"));
+		mvc.perform(put("/projects/" + id + "/description").with(xsrf())
+			.cookie(outsider.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"description\":\"x\"}")).andExpect(status().isNotFound());
+		mvc.perform(put("/projects/" + id + "/images/order").with(xsrf())
+			.cookie(outsider.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"imageIds\":[\"" + imageId + "\"]}")).andExpect(status().isNotFound());
+		mvc.perform(get("/projects/" + id).cookie(agent.accessCookie()))
+			.andExpect(jsonPath("$.name").value("Gizli Proje"))
+			.andExpect(jsonPath("$.description").value(""))
+			.andExpect(jsonPath("$.images", hasSize(1)));
+	}
+
+	@Test
+	void anImageIsOnlyReachedThroughItsOwnProject() throws Exception {
+		String a = create(agent, "A Projesi", "RESIDENTIAL");
+		String b = create(agent, "B Projesi", "RESIDENTIAL");
+		String imageOfB = uploadImage(agent, b, PNG);
+		mvc.perform(get("/projects/" + a + "/images/" + imageOfB).cookie(agent.accessCookie()))
+			.andExpect(status().isNotFound());
+		mvc.perform(delete("/projects/" + a + "/images/" + imageOfB).with(xsrf()).cookie(agent.accessCookie()))
+			.andExpect(status().isNotFound());
+		mvc.perform(get("/projects/" + b + "/images/" + imageOfB).cookie(agent.accessCookie()))
+			.andExpect(status().isOk());
+	}
+
+	@Test
+	void renamesAndCategoryFiltersStayInsideTheOffice() throws Exception {
+		String id = create(agent, "Ortak Ad", "RESIDENTIAL");
+		create(outsider, "Rakip Konut", "RESIDENTIAL");
+		var outsiderAgent = fixtures.user(outsider.tenantId(), Role.AGENT);
+		customer(outsiderAgent, "Rakip Müşterisi", "[\"Ortak Ad\"]");
+		customer(outsiderAgent, "Rakip Konutçu", "[\"Rakip Konut\"]");
+		customer(agent, "Bizim Müşteri", "[\"ortak ad\"]");
+		customer(agent, "Bizim Rakipçi", "[\"Rakip Konut\"]");
+		var otherAgent = fixtures.user(agent.tenantId(), Role.AGENT);
+		customer(otherAgent, "Diğer Danışmanın", "[\"Ortak Ad\"]");
+
+		// tags match the project name in any case; only our office's project names count; agents see only theirs
+		mvc.perform(get("/customers").param("projectCategory", "RESIDENTIAL").cookie(agent.accessCookie()))
+			.andExpect(jsonPath("$.items[*].fullName", contains("Bizim Müşteri")));
+		mvc.perform(get("/customers").param("projectCategory", "RESIDENTIAL").cookie(admin.accessCookie()))
+			.andExpect(jsonPath("$.items", hasSize(2)));
+
+		mvc.perform(put("/projects/" + id).with(xsrf())
+			.cookie(agent.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(body("Yeni Ad", "RESIDENTIAL"))).andExpect(status().isOk());
+		mvc.perform(get("/customers").param("tag", "Yeni Ad").cookie(admin.accessCookie()))
+			.andExpect(jsonPath("$.items", hasSize(2)));
+		mvc.perform(get("/customers").param("tag", "Ortak Ad").cookie(outsiderAgent.accessCookie()))
+			.andExpect(jsonPath("$.items[*].fullName", contains("Rakip Müşterisi")));
 	}
 
 	@Test
@@ -147,7 +199,7 @@ class ProjectTest {
 		String id = create(agent, "Silinecek", "LAND");
 		uploadImage(agent, id, PNG);
 		mvc.perform(delete("/projects/" + id).with(xsrf()).cookie(agent.accessCookie()))
-			.andExpect(status().isBadRequest());
+			.andExpect(status().isForbidden());
 		mvc.perform(delete("/projects/" + id).with(xsrf()).cookie(admin.accessCookie()))
 			.andExpect(status().isNoContent());
 		mvc.perform(get("/projects/" + id).cookie(admin.accessCookie())).andExpect(status().isNotFound());

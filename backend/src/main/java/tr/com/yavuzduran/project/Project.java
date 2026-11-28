@@ -124,6 +124,11 @@ public class Project extends TenantEntity {
 		this.highlights = highlights;
 	}
 
+	/** Appends a labelled block; existing text is never changed (CLAUDE.md rule 5). */
+	public void appendBlock(String block) {
+		description = description.isBlank() ? block : description.stripTrailing() + "\n\n" + block;
+	}
+
 	public void replaceDescription(String description) {
 		this.description = description == null ? "" : description;
 	}

@@ -25,12 +25,15 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import tr.com.yavuzduran.auth.CurrentUser;
 import tr.com.yavuzduran.common.BadRequestException;
 import tr.com.yavuzduran.common.ConflictException;
+import tr.com.yavuzduran.common.ForbiddenException;
 import tr.com.yavuzduran.common.NotFoundException;
 import tr.com.yavuzduran.project.dto.ProjectImageResponse;
 import tr.com.yavuzduran.project.dto.ProjectRequest;
 import tr.com.yavuzduran.project.dto.ProjectResponse;
 import tr.com.yavuzduran.storage.FileStorage;
 import tr.com.yavuzduran.storage.ImageFormat;
+import tr.com.yavuzduran.voice.SubjectType;
+import tr.com.yavuzduran.voice.SubjectVoiceNoteService;
 
 /**
  * Projects of the current office (#7). Every member of the office sees and edits them; only the office admin
@@ -53,8 +56,11 @@ public class ProjectService {
 
 	private final ApplicationEventPublisher events;
 
+	private final SubjectVoiceNoteService voiceNotes;
+
 	ProjectService(ProjectRepository projects, ProjectImageRepository images, FileStorage storage,
-			ApplicationEventPublisher events) {
+			ApplicationEventPublisher events, SubjectVoiceNoteService voiceNotes) {
+		this.voiceNotes = voiceNotes;
 		this.projects = projects;
 		this.images = images;
 		this.storage = storage;
@@ -122,34 +128,25 @@ public class ProjectService {
 		return response(project);
 	}
 
-	/**
-	 * Appends a labelled block to the description; existing text is never changed (CLAUDE.md rule 5). No access
-	 * check beyond the tenant: every member of the office may see projects.
-	 */
-	@Transactional
-	public void appendBlock(UUID id, String block) {
-		var project = get(id);
-		String current = project.getDescription();
-		project.replaceDescription(current.isBlank() ? block : current.stripTrailing() + "\n\n" + block);
-	}
-
 	@Transactional
 	public void delete(CurrentUser user, UUID id) {
 		if (!user.isOfficeAdmin()) {
-			throw new BadRequestException("Projeyi yalnızca ofis yöneticisi silebilir");
+			throw new ForbiddenException("Projeyi yalnızca ofis yöneticisi silebilir");
 		}
 		var project = get(id);
 		List<String> files = images.findByProjectIdOrderByPositionAscCreatedAtAsc(id)
 			.stream()
 			.map(ProjectImage::getPath)
 			.toList();
+		voiceNotes.deleteFor(SubjectType.PROJECT, id);
 		projects.delete(project);
 		deleteFilesAfterCommit(files);
 	}
 
 	@Transactional
 	public ProjectImageResponse addImage(UUID projectId, long size, InputStream content) {
-		get(projectId);
+		// row lock: parallel uploads must not pass the limit or share a position
+		projects.findLockedById(projectId).orElseThrow(() -> new NotFoundException("Proje bulunamadı"));
 		if (size <= 0 || size > MAX_IMAGE_BYTES) {
 			throw new BadRequestException("Görsel boş ya da çok büyük (en fazla 15 MB)");
 		}
