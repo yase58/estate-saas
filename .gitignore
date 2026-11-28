@@ -4,8 +4,11 @@
 !.env.example
 
 # Runtime data (uploaded audio, images, STT models)
-storage/
-models/
+/storage/
+/backend/storage/
+/backend/target/test-storage/
+/models/
+/backend/models/
 *.bin
 
 # OS / editors
