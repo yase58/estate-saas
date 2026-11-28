@@ -1,0 +1,41 @@
+---
+name: work-issue
+description: Implement a GitHub issue of this repo end to end — read it, plan, implement, test, commit with issue reference, push to master, tick acceptance criteria. Use when the user says "do #N", "work on issue N", "next issue", or similar.
+---
+
+# Work an issue
+
+1. **Read the issue and its epic**
+   - `gh issue view <N> --comments`
+   - Find the epic of the same milestone (`gh issue list --milestone "<milestone>" --label type:epic`) for context.
+   - If the user said "next issue", pick the lowest-numbered open non-epic issue of the lowest open milestone
+     (`gh issue list --state open --json number,title,milestone,labels`) and confirm the choice in one line.
+
+2. **Check the rules in CLAUDE.md before designing.** In particular:
+   - Milestone is not Phase 6 → no LLM/AI calls. Use forms and rule-based logic.
+   - No new infrastructure services.
+   - Tenant-owned data → `tenant_id` + RLS (use the `db-migration` skill).
+
+3. **Plan briefly**: list the acceptance criteria and map each to concrete changes (migration, entity, service,
+   endpoint, UI, test). If a criterion is ambiguous or conflicts with CLAUDE.md, ask the user before coding.
+
+4. **Implement in small, verifiable steps.** For each step:
+   - Backend: `./mvnw -B verify` (from `backend/`).
+   - Frontend: `npm run lint && npm run build` (from `frontend/`).
+   - Commit + push each logical step:
+     ```
+     git add -A && git commit -m "<type>(<scope>): <summary>
+
+     refs #<N>
+
+     Co-Authored-By: ..." && git push origin master
+     ```
+     Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `build`, `ci`.
+
+5. **Review**: for changes touching persistence, queries or auth, run the `tenant-isolation-reviewer` agent and fix
+   what it finds.
+
+6. **Close out**
+   - Tick the acceptance criteria that are done by editing the issue body (`gh issue edit <N> --body-file ...`).
+   - When all criteria are done, the final commit uses `closes #<N>` (or `gh issue close <N> --comment "..."`).
+   - Report to the user: what changed, what was verified (test output), anything left open.
