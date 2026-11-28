@@ -39,14 +39,6 @@ class RefreshToken extends TenantEntity {
 		return expiresAt;
 	}
 
-	boolean isUsable(Instant now) {
-		return revokedAt == null && now.isBefore(expiresAt);
-	}
-
-	boolean isRevoked() {
-		return revokedAt != null;
-	}
-
 	void revoke(Instant now) {
 		if (revokedAt == null) {
 			revokedAt = now;

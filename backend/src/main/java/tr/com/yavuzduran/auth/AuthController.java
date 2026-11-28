@@ -36,8 +36,10 @@ class AuthController {
 	 * sends the cookie value back in the {@code X-XSRF-TOKEN} header.
 	 */
 	@GetMapping("/csrf")
-	ResponseEntity<Void> csrf(CsrfToken token) {
-		token.getToken();
+	ResponseEntity<Void> csrf(HttpServletRequest request) {
+		if (request.getAttribute(CsrfToken.class.getName()) instanceof CsrfToken token) {
+			token.getToken();
+		}
 		return ResponseEntity.noContent().build();
 	}
 

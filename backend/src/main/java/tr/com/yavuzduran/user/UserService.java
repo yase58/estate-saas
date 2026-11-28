@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -12,7 +13,10 @@ import org.springframework.transaction.annotation.Transactional;
 import tr.com.yavuzduran.common.ConflictException;
 import tr.com.yavuzduran.common.NotFoundException;
 
-/** Users of the current office. Every method runs inside the caller's tenant context. */
+/**
+ * Users of the current office. Every method runs inside the caller's tenant context. Platform operators
+ * ({@code SUPER_ADMIN}) are invisible to and unmanageable by office admins.
+ */
 @Service
 public class UserService {
 
@@ -20,19 +24,29 @@ public class UserService {
 
 	private final PasswordEncoder passwordEncoder;
 
-	UserService(UserRepository users, PasswordEncoder passwordEncoder) {
+	private final ApplicationEventPublisher events;
+
+	UserService(UserRepository users, PasswordEncoder passwordEncoder, ApplicationEventPublisher events) {
 		this.users = users;
 		this.passwordEncoder = passwordEncoder;
+		this.events = events;
 	}
 
 	@Transactional(readOnly = true)
 	public List<User> list() {
-		return users.findAllByOrderByFullNameAsc();
+		return users.findAllByRoleNotOrderByFullNameAsc(Role.SUPER_ADMIN);
 	}
 
+	/** Any user of the office, including platform operators; for authentication only. */
+	@Transactional(readOnly = true)
+	public Optional<User> findForAuth(UUID id) {
+		return users.findById(id);
+	}
+
+	/** A user an office admin may see and manage. */
 	@Transactional(readOnly = true)
 	public Optional<User> find(UUID id) {
-		return users.findById(id);
+		return users.findById(id).filter(u -> u.getRole() != Role.SUPER_ADMIN);
 	}
 
 	@Transactional(readOnly = true)
@@ -59,13 +73,23 @@ public class UserService {
 			throw new IllegalArgumentException("Bu rol ofis içinden atanamaz");
 		}
 		User user = get(id);
+		boolean losesAdmin = user.getRole() == Role.TENANT_ADMIN && user.isActive()
+				&& (role != Role.TENANT_ADMIN || !active);
+		if (losesAdmin && users.countByRoleAndActiveTrue(Role.TENANT_ADMIN) <= 1) {
+			throw new IllegalArgumentException("Ofiste en az bir aktif ofis yöneticisi kalmalı");
+		}
+		boolean accessChanged = user.getRole() != role || user.isActive() != active;
 		user.update(fullName, role, active);
+		if (accessChanged) {
+			events.publishEvent(new UserSessionsInvalidated(user.getId()));
+		}
 		return user;
 	}
 
 	@Transactional
 	public void resetPassword(UUID id, String rawPassword) {
 		get(id).changePasswordHash(passwordEncoder.encode(rawPassword));
+		events.publishEvent(new UserSessionsInvalidated(id));
 	}
 
 	public String hashPassword(String rawPassword) {

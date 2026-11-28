@@ -22,7 +22,7 @@ public record AppProperties(
 	 */
 	public record Auth(
 			String jwtSecret,
-			@DefaultValue("15m") Duration accessTokenTtl,
+			@DefaultValue("10m") Duration accessTokenTtl,
 			@DefaultValue("30d") Duration refreshTokenTtl,
 			@DefaultValue("true") boolean cookieSecure) {
 	}

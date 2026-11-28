@@ -54,6 +54,8 @@ management:
 springdoc:
   api-docs:
     path: /v3/api-docs
+  writer-with-order-by-keys: true
+  writer-with-default-pretty-printer: true
   swagger-ui:
     enabled: false
 
@@ -71,7 +73,7 @@ app:
   storage-dir: ${APP_STORAGE_DIR:./storage}
   auth:
     jwt-secret: ${APP_JWT_SECRET:}
-    access-token-ttl: 15m
+    access-token-ttl: 10m
     refresh-token-ttl: 30d
     cookie-secure: true
   bootstrap:

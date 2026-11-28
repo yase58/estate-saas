@@ -9,6 +9,7 @@ import jakarta.servlet.http.Cookie;
 
 import org.springframework.boot.test.context.TestComponent;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -33,7 +34,10 @@ public class Fixtures {
 
 	private final MockMvc mvc;
 
-	Fixtures(TenantService tenants, UserService users, TransactionTemplate tx, MockMvc mvc) {
+	private final JdbcTemplate jdbc;
+
+	Fixtures(TenantService tenants, UserService users, TransactionTemplate tx, MockMvc mvc, JdbcTemplate jdbc) {
+		this.jdbc = jdbc;
 		this.tenants = tenants;
 		this.users = users;
 		this.tx = tx;
@@ -48,8 +52,13 @@ public class Fixtures {
 
 	public TestUser user(UUID tenantId, Role role) {
 		String email = role.name().toLowerCase() + "-" + UUID.randomUUID() + "@test.local";
+		// the API never creates platform operators, so promote a regular user directly in the database
+		Role created = role == Role.SUPER_ADMIN ? Role.AGENT : role;
 		UUID id = TenantContext.call(tenantId,
-				() -> users.create(email, "Test " + role.name(), role, PASSWORD).getId());
+				() -> users.create(email, "Test " + role.name(), created, PASSWORD).getId());
+		if (role == Role.SUPER_ADMIN) {
+			TenantContext.run(tenantId, () -> jdbc.update("update users set role = 'SUPER_ADMIN' where id = ?", id));
+		}
 		return new TestUser(id, tenantId, email, login(email, PASSWORD));
 	}
 

@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 interface UserRepository extends JpaRepository<User, UUID> {
 
-	List<User> findAllByOrderByFullNameAsc();
+	List<User> findAllByRoleNotOrderByFullNameAsc(Role role);
+
+	long countByRoleAndActiveTrue(Role role);
 
 }

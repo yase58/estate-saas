@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static tr.com.yavuzduran.support.Fixtures.xsrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -156,9 +157,75 @@ class AuthApiTest {
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("{\"password\":\"ele-gecir-123\"}"))
 			.andExpect(status().isNotFound());
+		mvc.perform(put("/users/" + agentB.id()).with(xsrf())
+			.cookie(adminA.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"fullName\":\"X\",\"role\":\"TENANT_ADMIN\",\"active\":true}"))
+			.andExpect(status().isNotFound());
 		mvc.perform(get("/users").cookie(adminA.accessCookie()))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$[?(@.id == '" + agentB.id() + "')]").isEmpty());
+	}
+
+
+	@Test
+	void passwordResetAndDeactivationEndOtherSessions() throws Exception {
+		var office = fixtures.office("Sessions");
+		var admin = fixtures.user(office, Role.TENANT_ADMIN);
+		var agent = fixtures.user(office, Role.AGENT);
+		Cookie refresh = mvc.perform(post("/auth/login").with(xsrf())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"email\":\"" + agent.email() + "\",\"password\":\"" + Fixtures.PASSWORD + "\"}"))
+			.andReturn()
+			.getResponse()
+			.getCookie(AuthCookies.REFRESH);
+
+		mvc.perform(post("/users/" + agent.id() + "/password").with(xsrf())
+			.cookie(admin.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"password\":\"yeni-parola-9\"}"))
+			.andExpect(status().isNoContent());
+		mvc.perform(post("/auth/refresh").with(xsrf()).cookie(refresh)).andExpect(status().isUnauthorized());
+
+		mvc.perform(put("/users/" + agent.id()).with(xsrf())
+			.cookie(admin.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"fullName\":\"Ayrıldı\",\"role\":\"AGENT\",\"active\":false}"))
+			.andExpect(status().isOk());
+		mvc.perform(post("/auth/login").with(xsrf())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"email\":\"" + agent.email() + "\",\"password\":\"yeni-parola-9\"}"))
+			.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void officeKeepsAtLeastOneActiveAdmin() throws Exception {
+		var office = fixtures.office("LastAdmin");
+		var admin = fixtures.user(office, Role.TENANT_ADMIN);
+		mvc.perform(put("/users/" + admin.id()).with(xsrf())
+			.cookie(admin.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"fullName\":\"Ben\",\"role\":\"AGENT\",\"active\":true}"))
+			.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void platformOperatorIsInvisibleToOfficeAdmins() throws Exception {
+		var office = fixtures.office("Platform");
+		var admin = fixtures.user(office, Role.TENANT_ADMIN);
+		var operator = fixtures.user(office, Role.SUPER_ADMIN);
+		mvc.perform(post("/users/" + operator.id() + "/password").with(xsrf())
+			.cookie(admin.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"password\":\"ele-gecir-123\"}"))
+			.andExpect(status().isNotFound());
+		mvc.perform(put("/users/" + operator.id()).with(xsrf())
+			.cookie(admin.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"fullName\":\"X\",\"role\":\"AGENT\",\"active\":false}"))
+			.andExpect(status().isNotFound());
+		mvc.perform(get("/users").cookie(admin.accessCookie()))
+			.andExpect(jsonPath("$[?(@.id == '" + operator.id() + "')]").isEmpty());
 	}
 
 }

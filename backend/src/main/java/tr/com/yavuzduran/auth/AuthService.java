@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.stereotype.Service;
@@ -14,6 +15,8 @@ import tr.com.yavuzduran.tenant.TenantContext;
 import tr.com.yavuzduran.tenant.TenantService;
 import tr.com.yavuzduran.user.User;
 import tr.com.yavuzduran.user.UserService;
+import tr.com.yavuzduran.user.UserSessionsInvalidated;
+import tr.com.yavuzduran.common.NotFoundException;
 
 @Service
 public class AuthService {
@@ -60,7 +63,7 @@ public class AuthService {
 		if (!users.passwordMatches(password, row.passwordHash()) || !row.active()) {
 			return Optional.empty();
 		}
-		return Optional.of(TenantContext.call(row.tenantId(), () -> tx.execute(s -> issue(users.get(row.userId())))));
+		return Optional.of(TenantContext.call(row.tenantId(), () -> tx.execute(s -> issue(users.findForAuth(row.userId()).orElseThrow()))));
 	}
 
 	/** Rotates a refresh token. Reusing an already rotated token revokes every session of that user. */
@@ -75,23 +78,26 @@ public class AuthService {
 		return TenantContext.call(claims.tenantId(), () -> tx.execute(s -> {
 			Instant now = Instant.now();
 			var stored = refreshTokens.findById(claims.tokenId()).orElse(null);
-			if (stored == null || !stored.getUserId().equals(claims.userId())) {
+			if (stored == null || !stored.getUserId().equals(claims.userId()) || !now.isBefore(stored.getExpiresAt())) {
 				return Optional.<IssuedTokens>empty();
 			}
-			if (stored.isRevoked()) {
+			// atomic, so two concurrent uses of one token cannot both succeed
+			if (refreshTokens.revokeIfActive(stored.getId(), now) == 0) {
 				refreshTokens.revokeAllOfUser(stored.getUserId(), now);
 				return Optional.<IssuedTokens>empty();
 			}
-			if (!stored.isUsable(now)) {
-				return Optional.<IssuedTokens>empty();
-			}
-			var user = users.find(stored.getUserId()).filter(User::isActive);
+			var user = users.findForAuth(stored.getUserId()).filter(User::isActive);
 			if (user.isEmpty()) {
 				return Optional.<IssuedTokens>empty();
 			}
-			stored.revoke(now);
 			return Optional.of(issue(user.get()));
 		}));
+	}
+
+	/** Ends all sessions of a user whose password, role or active flag changed. */
+	@EventListener
+	void onSessionsInvalidated(UserSessionsInvalidated event) {
+		refreshTokens.revokeAllOfUser(event.userId(), Instant.now());
 	}
 
 	public void logout(String refreshToken) {
@@ -106,7 +112,7 @@ public class AuthService {
 	}
 
 	public MeResponse me(CurrentUser current) {
-		User user = users.get(current.userId());
+		User user = users.findForAuth(current.userId()).orElseThrow(() -> new NotFoundException("Kullanıcı bulunamadı"));
 		var office = tenants.current();
 		return new MeResponse(user.getId(), user.getEmail(), user.getFullName(), user.getRole(), office.getId(),
 				office.getName());
