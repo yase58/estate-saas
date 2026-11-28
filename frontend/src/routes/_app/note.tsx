@@ -11,7 +11,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { customerListQuery, customerQuery } from '@/features/customers/api'
 import { formatPhone, temperatureBg } from '@/features/customers/format'
 import { History } from '@/features/customers/history'
+import { StatusQuickEdit } from '@/features/customers/status-quick-edit'
 import { HeatScore, TemperatureLabel } from '@/features/customers/temperature'
+import { FollowUpForm } from '@/features/tasks/follow-up-form'
 
 export const Route = createFileRoute('/_app/note')({
   validateSearch: z.object({ customer: z.string().uuid().optional().catch(undefined) }),
@@ -114,6 +116,8 @@ function NoteFor({ customerId }: { customerId: string }) {
         </Link>
       </Button>
       <History customerId={customerId} />
+      <StatusQuickEdit key={`${customer.temperature}-${customer.score}`} customer={customer} />
+      <FollowUpForm customerId={customerId} />
     </div>
   )
 }

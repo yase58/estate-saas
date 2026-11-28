@@ -9,7 +9,10 @@ import { customerQuery, interactionsQuery } from '@/features/customers/api'
 import { DescriptionEditor } from '@/features/customers/description-editor'
 import { formatBudget, formatLastContact, formatPhone, whatsappLink } from '@/features/customers/format'
 import { History } from '@/features/customers/history'
+import { StatusQuickEdit } from '@/features/customers/status-quick-edit'
 import { HeatScore, TemperatureLabel } from '@/features/customers/temperature'
+import { CustomerTasks } from '@/features/tasks/customer-tasks'
+import { FollowUpForm } from '@/features/tasks/follow-up-form'
 
 export const Route = createFileRoute('/_app/customers/$customerId/')({
   loader: async ({ context, params }) => {
@@ -103,9 +106,14 @@ function CustomerPage() {
         )}
       </dl>
 
+      <CustomerTasks customerId={customerId} />
       <DescriptionEditor key={c.updatedAt} customer={c} />
       <Separator />
       <History customerId={customerId} />
+      <div className="grid gap-4 md:grid-cols-2">
+        <StatusQuickEdit key={`${c.temperature}-${c.score}`} customer={c} />
+        <FollowUpForm customerId={customerId} />
+      </div>
     </div>
   )
 }

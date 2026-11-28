@@ -1,6 +1,6 @@
 import { Link, Outlet, createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { ContactIcon, LogOutIcon, MicIcon, UsersIcon } from 'lucide-react'
+import { CalendarCheckIcon, ContactIcon, LogOutIcon, MicIcon, UsersIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { api } from '@/api/client'
 import { isOfficeAdmin, meQuery, roleLabel, useMe } from '@/features/auth/session'
@@ -26,11 +26,12 @@ export const Route = createFileRoute('/_app')({
   component: AppLayout,
 })
 
-type NavItem = { to: '/customers' | '/note' | '/team'; label: string; icon: LucideIcon; adminOnly?: boolean }
+type NavItem = { to: '/customers' | '/note' | '/tasks' | '/team'; label: string; icon: LucideIcon; adminOnly?: boolean }
 
 const NAV: NavItem[] = [
   { to: '/customers', label: 'Müşteriler', icon: ContactIcon },
   { to: '/note', label: 'Not', icon: MicIcon },
+  { to: '/tasks', label: 'Görevler', icon: CalendarCheckIcon },
   { to: '/team', label: 'Ekip', icon: UsersIcon, adminOnly: true },
 ]
 
