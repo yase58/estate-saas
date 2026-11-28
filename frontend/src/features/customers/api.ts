@@ -48,6 +48,9 @@ export const customerQuery = (id: string) =>
 export const interactionsQuery = (customerId: string) =>
   queryOptions({
     queryKey: ['customers', 'detail', customerId, 'interactions'],
+    // poll while a voice note is being transcribed
+    refetchInterval: (query) =>
+      query.state.data?.some((i) => i.transcriptStatus === 'PENDING') ? 3000 : false,
     queryFn: async () => {
       const { data } = await api.GET('/customers/{customerId}/interactions', {
         params: { path: { customerId } },

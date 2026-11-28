@@ -46,10 +46,12 @@ type PhoneWarning = { customerId: string | null; customerName: string | null; ow
  */
 export function CustomerForm({
   customer,
+  initialName,
   submitLabel,
   onSubmit,
 }: {
   customer?: Customer
+  initialName?: string
   submitLabel: string
   onSubmit: (values: CustomerFormValues, allowDuplicatePhone: boolean) => Promise<'duplicate-phone' | void>
 }) {
@@ -59,7 +61,10 @@ export function CustomerForm({
   const { data: team = [] } = useQuery({ ...teamQuery, enabled: admin })
   const [phoneWarning, setPhoneWarning] = useState<PhoneWarning | null>(null)
   const [confirmDuplicate, setConfirmDuplicate] = useState(false)
-  const form = useForm<CustomerFormValues>({ resolver: zodResolver(schema), defaultValues: toFormValues(customer) })
+  const form = useForm<CustomerFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { ...toFormValues(customer), ...(initialName && !customer ? { fullName: initialName } : {}) },
+  })
   const { errors, isSubmitting } = form.formState
   const temperature = useWatch({ control: form.control, name: 'temperature' })
 

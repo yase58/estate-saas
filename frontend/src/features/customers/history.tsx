@@ -1,15 +1,18 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { PencilIcon } from 'lucide-react'
+import { PencilIcon, RotateCcwIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, problemMessage } from '@/api/client'
 import { isOfficeAdmin, useMe } from '@/features/auth/session'
+import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { VoiceNoteRecorder } from '@/features/voice/voice-note-recorder'
 import { interactionsQuery } from './api'
 import { formatDateTime, sourceLabel, type Interaction, type InteractionSource } from './format'
 
@@ -75,6 +78,8 @@ function AddNote({ customerId }: { customerId: string }) {
 
   return (
     <div className="flex flex-col gap-3 rounded-xl border bg-card p-3">
+      <VoiceNoteRecorder customerId={customerId} />
+      <p className="text-center text-sm text-muted-foreground">ya da yazın</p>
       <ToggleGroup
         type="single"
         variant="outline"
@@ -112,7 +117,20 @@ function HistoryEntry({ customerId, entry }: { customerId: string; entry: Intera
   const [text, setText] = useState(entry.body)
   const [saving, setSaving] = useState(false)
   const refresh = useRefresh(customerId)
-  const edited = Date.parse(entry.updatedAt) - Date.parse(entry.createdAt) > 1000
+  const pending = entry.transcriptStatus === 'PENDING'
+  const failed = entry.transcriptStatus === 'FAILED'
+  const edited = entry.source === 'VOICE' ? entry.corrected : Date.parse(entry.updatedAt) - Date.parse(entry.createdAt) > 1000
+
+  async function retry() {
+    const { data, error } = await api.POST('/customers/{customerId}/interactions/{id}/retry', {
+      params: { path: { customerId, id: entry.id } },
+    })
+    if (!data) {
+      toast.error(problemMessage(error, 'Yeniden denenemedi.'))
+      return
+    }
+    await refresh()
+  }
 
   async function save() {
     setSaving(true)
@@ -140,13 +158,41 @@ function HistoryEntry({ customerId, entry }: { customerId: string; entry: Intera
           {entry.authorName && `, ${entry.authorName}`}
           {edited && ' (düzeltildi)'}
         </p>
-        {canEdit && !editing && (
+        {canEdit && !editing && !pending && !failed && (
           <Button variant="ghost" size="icon-sm" aria-label="Kaydı düzelt" onClick={() => setEditing(true)}>
             <PencilIcon />
           </Button>
         )}
       </div>
-      {editing ? (
+      {entry.hasAudio && (
+        <audio
+          controls
+          preload="none"
+          src={`/api/customers/${customerId}/interactions/${entry.id}/audio`}
+          className="h-10 w-full max-w-sm"
+        >
+          <track kind="captions" />
+        </audio>
+      )}
+      {pending ? (
+        <Badge variant="secondary" className="self-start">
+          <Spinner data-icon="inline-start" />
+          Yazıya çevriliyor
+        </Badge>
+      ) : failed ? (
+        <Alert variant="destructive">
+          <AlertTitle>Yazıya çevrilemedi</AlertTitle>
+          <AlertDescription>Kayıt duruyor; tekrar deneyebilirsiniz.</AlertDescription>
+          {entry.hasAudio && (
+            <AlertAction>
+              <Button size="sm" variant="outline" onClick={() => void retry()}>
+                <RotateCcwIcon data-icon="inline-start" />
+                Tekrar dene
+              </Button>
+            </AlertAction>
+          )}
+        </Alert>
+      ) : editing ? (
         <Field>
           <FieldLabel htmlFor={`entry-${entry.id}`} className="sr-only">
             Kayıt metni
@@ -169,8 +215,10 @@ function HistoryEntry({ customerId, entry }: { customerId: string; entry: Intera
             </Button>
           </div>
         </Field>
-      ) : (
+      ) : entry.body ? (
         <p className="whitespace-pre-wrap">{entry.body}</p>
+      ) : (
+        <p className="text-muted-foreground">Kayıtta konuşma algılanmadı.</p>
       )}
     </li>
   )
