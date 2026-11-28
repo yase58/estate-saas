@@ -15,14 +15,20 @@ share selected listings through a pool. A leak between tenants is the most damag
    tenant from the authenticated JWT (`tenant_id` claim). Hibernate adds the filter to every query and sets the
    column on insert.
 3. **Database layer (defence in depth):** row-level security on every tenant-owned table (`enable` + `force`), policy
-   `tenant_id = current_setting('app.tenant_id', true)::uuid`. At the start of each transaction the backend runs
-   `set local app.tenant_id = '<uuid>'`.
+   `tenant_id = app_current_tenant()` (reads the `app.tenant_id` setting). The backend's `DataSource` wrapper sets
+   `app.tenant_id` on **every connection checkout** from the pool (empty when no tenant is bound), so a pooled
+   connection never carries another request's tenant. The tenant is bound per request in a `ScopedValue`
+   (`TenantContext`); switching tenant inside an open transaction is rejected.
 4. **Roles:** Flyway migrates as the schema owner; the application connects as a separate role `estate_app` that is
    **not** a superuser and has `NOBYPASSRLS` (superusers and `BYPASSRLS` roles skip RLS, which would silently
    disable the safety net). Cross-tenant platform operations (super admin, shared pool matching) use explicitly
    designed views/functions, not RLS bypass.
-5. **Background jobs** carry the tenant id as a parameter and set the tenant context before touching data.
+5. **Background jobs** carry the tenant id as a parameter and set the tenant context before touching data
+   (`TenantJobRequest` + `TenantJobHandler`, enqueued via `TenantJobs`). JobRunr's own tables live in a separate
+   `jobrunr` schema owned by `estate_app` (no tenant data there).
 6. **Files** are stored under `{storage-dir}/{tenant_id}/...`.
+7. **Pre-tenant operations** (login by email, first-start bootstrap check) use narrow `SECURITY DEFINER` SQL
+   functions that return only the needed columns; the migration user must be a superuser or have `BYPASSRLS`.
 
 ## Consequences
 

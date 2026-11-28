@@ -1,0 +1,103 @@
+import { useState } from 'react'
+import { createFileRoute, redirect } from '@tanstack/react-router'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { EllipsisVerticalIcon, KeyRoundIcon, UserCheckIcon, UserXIcon } from 'lucide-react'
+import { toast } from 'sonner'
+import { api, problemMessage } from '@/api/client'
+import { isOfficeAdmin, roleLabel, useMe } from '@/features/auth/session'
+import { teamQuery, type TeamMember } from '@/features/team/api'
+import { AddMemberDialog } from '@/features/team/add-member-dialog'
+import { ResetPasswordDialog } from '@/features/team/reset-password-dialog'
+import { Page } from '@/components/page'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Skeleton } from '@/components/ui/skeleton'
+
+export const Route = createFileRoute('/_app/team')({
+  beforeLoad: ({ context }) => {
+    if (!isOfficeAdmin(context.me.role)) throw redirect({ to: '/customers' })
+  },
+  loader: ({ context }) => context.queryClient.ensureQueryData(teamQuery),
+  component: TeamPage,
+})
+
+function TeamPage() {
+  const me = useMe()
+  const { data, isPending } = useQuery(teamQuery)
+  const queryClient = useQueryClient()
+  const [resetFor, setResetFor] = useState<TeamMember | null>(null)
+
+  async function setActive(member: TeamMember, active: boolean) {
+    const { data: updated, error } = await api.PUT('/users/{id}', {
+      params: { path: { id: member.id } },
+      body: { fullName: member.fullName, role: member.role, active },
+    })
+    if (!updated) {
+      toast.error(problemMessage(error, 'Değişiklik kaydedilemedi.'))
+      return
+    }
+    await queryClient.invalidateQueries({ queryKey: teamQuery.queryKey })
+    toast.success(active ? `${member.fullName} yeniden aktif` : `${member.fullName} pasifleştirildi`)
+  }
+
+  return (
+    <Page title="Ekip" action={<AddMemberDialog />}>
+      {isPending ? (
+        <Skeleton className="h-40" />
+      ) : (
+        <ul className="flex flex-col divide-y rounded-xl border bg-card">
+          {data?.map((member) => (
+            <li key={member.id} className="flex items-center gap-3 px-4 py-3">
+              <div className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate font-medium">
+                  {member.fullName}
+                  {member.id === me.id && <span className="text-muted-foreground"> (siz)</span>}
+                </span>
+                <span className="truncate text-sm text-muted-foreground">{member.email}</span>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {!member.active && <Badge variant="outline">Pasif</Badge>}
+                <Badge variant={member.role === 'AGENT' ? 'secondary' : 'default'}>{roleLabel[member.role]}</Badge>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" aria-label={`${member.fullName} için işlemler`}>
+                      <EllipsisVerticalIcon />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuGroup>
+                      <DropdownMenuItem onSelect={() => setResetFor(member)}>
+                        <KeyRoundIcon />
+                        Parolayı sıfırla
+                      </DropdownMenuItem>
+                      {member.id !== me.id &&
+                        (member.active ? (
+                          <DropdownMenuItem variant="destructive" onSelect={() => void setActive(member, false)}>
+                            <UserXIcon />
+                            Pasifleştir
+                          </DropdownMenuItem>
+                        ) : (
+                          <DropdownMenuItem onSelect={() => void setActive(member, true)}>
+                            <UserCheckIcon />
+                            Yeniden aktifleştir
+                          </DropdownMenuItem>
+                        ))}
+                    </DropdownMenuGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <ResetPasswordDialog member={resetFor} onClose={() => setResetFor(null)} />
+    </Page>
+  )
+}

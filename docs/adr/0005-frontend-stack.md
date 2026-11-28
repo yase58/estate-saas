@@ -13,7 +13,7 @@
 | Routing | **TanStack Router** (file-based, type-safe routes and search params) |
 | Server state | **TanStack Query** |
 | Forms | **React Hook Form + Zod** (shadcn `Field` components) |
-| API types | Generated from the backend's OpenAPI document (springdoc) with `openapi-typescript`; the generated file is committed and regenerated whenever DTOs change |
+| API types | `OpenApiExportTest` writes `frontend/openapi.json` on every backend test run; `npm run api:types` (part of `make frontend-check`) generates `src/api/schema.d.ts` with `openapi-typescript` (run via `npx` with TypeScript 5, since TS 7 has no JS compiler API). Calls go through the typed `openapi-fetch` client in `src/api/client.ts`, which adds the CSRF header and refreshes an expired session once |
 | Icons | Whatever `components.json` `iconLibrary` says (lucide by default) |
 | PWA | Installable, `vite-plugin-pwa` when the first PWA issue starts |
 
@@ -25,4 +25,5 @@
 - **Distinctive, modern look:** before the first screens, propose a design direction (palette, type, layout) with the
   `frontend-design` skill, get approval, then encode it as shadcn tokens with the `shadcn` skill
   (`design-system.md`). Working product name is a placeholder until the owner picks one.
+  → Done: [docs/design.md](../design.md) ("Zeytin & kireç").
 - Money is always TRY, formatted with `Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' })`.

@@ -24,7 +24,8 @@ class SecurityConfig {
 		var csrfTokens = CookieCsrfTokenRepository.withHttpOnlyFalse();
 		csrfTokens.setCookiePath("/");
 		csrfTokens.setCookieCustomizer(c -> c.sameSite("Lax"));
-		http.csrf(csrf -> csrf.csrfTokenRepository(csrfTokens).spa())
+		// spa() installs its own repository, so ours must be set after it
+		http.csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokens))
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.httpBasic(b -> b.disable())
 			.formLogin(f -> f.disable())

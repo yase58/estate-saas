@@ -1,0 +1,148 @@
+import { Link, Outlet, createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { LogOutIcon, UsersIcon, ContactIcon } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { api } from '@/api/client'
+import { isOfficeAdmin, meQuery, roleLabel, useMe } from '@/features/auth/session'
+import { Wordmark } from '@/components/brand'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+
+export const Route = createFileRoute('/_app')({
+  beforeLoad: async ({ context, location }) => {
+    const me = await context.queryClient.ensureQueryData(meQuery)
+    if (!me) throw redirect({ to: '/login', search: { redirect: location.href } })
+    return { me }
+  },
+  component: AppLayout,
+})
+
+type NavItem = { to: '/customers' | '/team'; label: string; icon: LucideIcon; adminOnly?: boolean }
+
+const NAV: NavItem[] = [
+  { to: '/customers', label: 'Müşteriler', icon: ContactIcon },
+  { to: '/team', label: 'Ekip', icon: UsersIcon, adminOnly: true },
+]
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toLocaleUpperCase('tr-TR'))
+    .join('')
+}
+
+function AppLayout() {
+  const me = useMe()
+  const items = NAV.filter((item) => !item.adminOnly || isOfficeAdmin(me.role))
+
+  return (
+    <div className="flex min-h-dvh flex-col md:flex-row">
+      {/* desktop rail */}
+      <aside className="hidden w-60 shrink-0 flex-col gap-8 border-r bg-sidebar p-5 md:flex">
+        <Wordmark className="text-2xl" />
+        <nav className="flex flex-col gap-1" aria-label="Ana menü">
+          {items.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-sidebar-foreground hover:bg-sidebar-accent data-[status=active]:bg-sidebar-accent data-[status=active]:font-semibold"
+            >
+              <item.icon className="size-4" aria-hidden="true" />
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="mt-auto">
+          <UserMenu />
+        </div>
+      </aside>
+
+      {/* phone top bar */}
+      <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-background/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden">
+        <div className="flex h-14 items-center">
+          <Wordmark className="text-xl" />
+        </div>
+        <UserMenu compact />
+      </header>
+
+      <main className="flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
+        <Outlet />
+      </main>
+
+      {/* phone tab bar */}
+      <nav
+        aria-label="Ana menü"
+        className="fixed inset-x-0 bottom-0 z-10 flex border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      >
+        {items.map((item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            className="flex h-16 flex-1 flex-col items-center justify-center gap-1 text-xs text-muted-foreground data-[status=active]:font-semibold data-[status=active]:text-primary"
+          >
+            <item.icon className="size-5" aria-hidden="true" />
+            {item.label}
+          </Link>
+        ))}
+      </nav>
+    </div>
+  )
+}
+
+function UserMenu({ compact = false }: { compact?: boolean }) {
+  const me = useMe()
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+
+  async function logout() {
+    await api.POST('/auth/logout')
+    queryClient.clear()
+    queryClient.setQueryData(meQuery.queryKey, null)
+    await navigate({ to: '/login' })
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" className={compact ? 'size-10 rounded-full p-0' : 'h-auto w-full justify-start gap-3 px-2 py-2'}>
+          <Avatar className="size-8">
+            <AvatarFallback>{initials(me.fullName)}</AvatarFallback>
+          </Avatar>
+          {!compact && (
+            <span className="flex min-w-0 flex-col items-start text-left">
+              <span className="w-full truncate text-sm font-medium">{me.fullName}</span>
+              <span className="w-full truncate text-xs text-muted-foreground">{me.officeName}</span>
+            </span>
+          )}
+          <span className="sr-only">Hesap menüsü</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuLabel className="flex flex-col gap-0.5">
+          <span className="truncate">{me.fullName}</span>
+          <span className="truncate text-xs font-normal text-muted-foreground">
+            {roleLabel[me.role]}, {me.officeName}
+          </span>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem onSelect={() => void logout()}>
+            <LogOutIcon />
+            Çıkış yap
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}

@@ -31,9 +31,9 @@ db-reset:      ## Destroy the dev database volume (all local data!)
 backend-test:  ## Build backend and run all tests (Testcontainers)
 	$(MVN_TEST) ./mvnw -B verify; status=$$?; $(FIX_OWNER); exit $$status
 
-frontend-check: ## Lint, type-check and build the frontend
+frontend-check: ## Regenerate API types, lint, type-check and build the frontend
 	docker run --rm --user $(UID):$(GID) -e HOME=/workspace/.cache/home -v "$(CURDIR)":/workspace \
-		-w /workspace/frontend node:24-alpine sh -c "npm install && npm run lint && npm run build"
+		-w /workspace/frontend node:24-alpine sh -c "npm install && npm run api:types && npm run lint && npm run build"
 
 check: backend-test frontend-check ## Everything that must pass before a commit
 

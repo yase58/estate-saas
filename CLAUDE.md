@@ -94,6 +94,12 @@ Before every commit: `make backend-test` for backend changes, `make frontend-che
 - Stack ([ADR-0005](docs/adr/0005-frontend-stack.md)): Tailwind v4 + **shadcn/ui (radix base)**, TanStack Router,
   TanStack Query, React Hook Form + Zod, API types generated from OpenAPI. Follow the `shadcn` skill rules.
 - UI strings in Turkish; dates shown in `Europe/Istanbul`; money always TRY via `Intl.NumberFormat('tr-TR')`.
+- Visual direction and tokens: [docs/design.md](docs/design.md). Routes are files in `src/routes/` (`_app` = logged-in
+  layout); feature code in `src/features/<feature>/`; call the API only through `api` from `src/api/client.ts`.
+- After backend DTO changes: `make backend-test` (exports `openapi.json`), then `make frontend-check` (regenerates types).
+- Dev login (bootstrap office): `admin@demo.local` / `admin12345`.
+- Avoid async MVC return types (`SseEmitter`, `Callable`, `StreamingResponseBody`): the tenant/auth context is not
+  carried to async dispatches.
 
 ## Workflow
 

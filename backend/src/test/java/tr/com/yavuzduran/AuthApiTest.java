@@ -228,4 +228,19 @@ class AuthApiTest {
 			.andExpect(jsonPath("$[?(@.id == '" + operator.id() + "')]").isEmpty());
 	}
 
+
+	@Test
+	void cookiePathsUnderTheRealApiContextPath() throws Exception {
+		var response = mvc.perform(get("/api/auth/csrf").contextPath("/api")).andReturn().getResponse();
+		assertThat(response.getCookie("XSRF-TOKEN").getPath()).as("SPA pages must be able to read it").isEqualTo("/");
+		var login = mvc.perform(post("/api/auth/login").contextPath("/api")
+			.with(xsrf())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"email\":\"admin@test.local\",\"password\":\"admin12345\"}"))
+			.andReturn()
+			.getResponse();
+		assertThat(login.getCookie(AuthCookies.ACCESS).getPath()).isEqualTo("/api");
+		assertThat(login.getCookie(AuthCookies.REFRESH).getPath()).isEqualTo("/api/auth");
+	}
+
 }
