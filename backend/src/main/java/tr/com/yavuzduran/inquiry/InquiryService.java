@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,8 +46,11 @@ public class InquiryService {
 
 	private final SubjectVoiceNoteService voiceNotes;
 
+	private final ApplicationEventPublisher events;
+
 	InquiryService(InquiryRepository inquiries, CustomerService customers, LocationService locations,
-			UserService users, SubjectVoiceNoteService voiceNotes) {
+			UserService users, SubjectVoiceNoteService voiceNotes, ApplicationEventPublisher events) {
+		this.events = events;
 		this.inquiries = inquiries;
 		this.customers = customers;
 		this.locations = locations;
@@ -80,13 +84,22 @@ public class InquiryService {
 		return visible(user, id);
 	}
 
-	/** For matching (#11): open inquiries of the office the caller may see. */
+	/** For matching (#11): every open inquiry of the office (system use, no visibility filter). */
 	@Transactional(readOnly = true)
-	public List<Inquiry> open(CurrentUser user) {
-		return inquiries.findByStatus(InquiryStatus.OPEN)
-			.stream()
-			.filter(i -> user == null || user.isOfficeAdmin() || i.getOwnerUserId().equals(user.userId()))
-			.toList();
+	public List<Inquiry> allOpen() {
+		return inquiries.findByStatus(InquiryStatus.OPEN);
+	}
+
+	/** For matching (#11): any inquiry of the office by id (system use, no visibility filter). */
+	@Transactional(readOnly = true)
+	public java.util.Optional<Inquiry> find(UUID id) {
+		return inquiries.findById(id);
+	}
+
+	/** For matching (#11): inquiries by id the caller may see. */
+	@Transactional(readOnly = true)
+	public List<Inquiry> visibleByIds(CurrentUser user, Collection<UUID> ids) {
+		return inquiries.findAllById(ids).stream().filter(i -> canSee(user, i)).toList();
 	}
 
 	@Transactional
@@ -94,7 +107,9 @@ public class InquiryService {
 		Customer customer = customers.get(user, request.customerId());
 		var inquiry = new Inquiry(customer.getId(), customer.getOwnerUserId());
 		apply(inquiry, request);
-		return responses(List.of(inquiries.save(inquiry))).getFirst();
+		inquiries.saveAndFlush(inquiry);
+		events.publishEvent(new InquirySaved(inquiry.getId()));
+		return responses(List.of(inquiry)).getFirst();
 	}
 
 	@Transactional
@@ -104,6 +119,8 @@ public class InquiryService {
 			throw new BadRequestException("Talebin müşterisi değiştirilemez");
 		}
 		apply(inquiry, request);
+		inquiries.flush();
+		events.publishEvent(new InquirySaved(inquiry.getId()));
 		return responses(List.of(inquiry)).getFirst();
 	}
 

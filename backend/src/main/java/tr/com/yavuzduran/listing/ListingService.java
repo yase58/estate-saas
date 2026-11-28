@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -59,9 +60,12 @@ public class ListingService {
 
 	private final SubjectVoiceNoteService voiceNotes;
 
+	private final ApplicationEventPublisher events;
+
 	ListingService(ListingRepository listings, ListingImageRepository images, ListingSearch search,
 			LocationService locations, UserService users, PhoneNumbers phones, ImageUploads uploads,
-			FileStorage storage, SubjectVoiceNoteService voiceNotes) {
+			FileStorage storage, SubjectVoiceNoteService voiceNotes, ApplicationEventPublisher events) {
+		this.events = events;
 		this.listings = listings;
 		this.images = images;
 		this.search = search;
@@ -96,6 +100,17 @@ public class ListingService {
 		return listings.findAllById(ids);
 	}
 
+	/** For other features: cover image URL (relative to the API root) per listing that has pictures. */
+	@Transactional(readOnly = true)
+	public Map<UUID, String> coverUrls(java.util.Collection<UUID> listingIds) {
+		Map<UUID, String> covers = new java.util.HashMap<>();
+		if (!listingIds.isEmpty()) {
+			images.findByListingIdInOrderByPositionAscCreatedAtAsc(listingIds)
+				.forEach(i -> covers.putIfAbsent(i.getListingId(), ListingImageResponse.of(i).url()));
+		}
+		return covers;
+	}
+
 	/** For matching (#11): every listing of the office with this status. */
 	@Transactional(readOnly = true)
 	public List<Listing> withStatus(ListingStatus status) {
@@ -106,7 +121,9 @@ public class ListingService {
 	public ListingResponse create(CurrentUser user, ListingRequest request) {
 		var listing = new Listing(resolveOwner(user, request.ownerUserId(), user.userId()));
 		apply(listing, request);
-		return getResponseOf(user, listings.save(listing));
+		listings.saveAndFlush(listing);
+		events.publishEvent(new ListingSaved(listing.getId()));
+		return getResponseOf(user, listing);
 	}
 
 	@Transactional
@@ -114,6 +131,8 @@ public class ListingService {
 		var listing = editable(user, id);
 		listing.assignTo(resolveOwner(user, request.ownerUserId(), listing.getOwnerUserId()));
 		apply(listing, request);
+		listings.flush();
+		events.publishEvent(new ListingSaved(listing.getId()));
 		return getResponseOf(user, listing);
 	}
 

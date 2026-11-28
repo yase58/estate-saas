@@ -1379,6 +1379,122 @@
         "tags" : [ "location-controller" ]
       }
     },
+    "/matches" : {
+      "get" : {
+        "operationId" : "list_7",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "customerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "agent",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "inquiryId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "listingId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "minScore",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "NEW", "CONTACTED", "DISMISSED" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/MatchResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "match-controller" ]
+      }
+    },
+    "/matches/{id}/status" : {
+      "put" : {
+        "operationId" : "changeStatus",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MatchStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MatchResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "match-controller" ]
+      }
+    },
     "/pitch-templates" : {
       "get" : {
         "operationId" : "templates",
@@ -3152,6 +3268,85 @@
           }
         },
         "required" : [ "email", "password" ]
+      },
+      "MatchResponse" : {
+        "type" : "object",
+        "properties" : {
+          "agentName" : {
+            "type" : [ "string", "null" ]
+          },
+          "agentUserId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "customerPhone" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "inquiryId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "listingCoverUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "listingId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "listingPrice" : {
+            "type" : [ "number", "null" ]
+          },
+          "listingSummary" : {
+            "type" : "string"
+          },
+          "listingTitle" : {
+            "type" : "string"
+          },
+          "reasons" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "score" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NEW", "CONTACTED", "DISMISSED" ]
+          },
+          "suggestedAction" : {
+            "type" : "string",
+            "enum" : [ "CALL", "SEND_LISTING", "NONE" ]
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "agentName", "agentUserId", "customerId", "customerName", "customerPhone", "id", "inquiryId", "listingCoverUrl", "listingId", "listingPrice", "listingSummary", "listingTitle", "reasons", "score", "status", "suggestedAction", "updatedAt" ]
+      },
+      "MatchStatusRequest" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NEW", "CONTACTED", "DISMISSED" ]
+          }
+        },
+        "required" : [ "status" ]
       },
       "MeResponse" : {
         "type" : "object",
