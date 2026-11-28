@@ -184,4 +184,68 @@ class CustomerSearchTest {
 				+ ",\"tags\":" + tags + (phone == null ? "" : ",\"phone\":\"" + phone + "\"") + "}";
 	}
 
+
+	@Test
+	void anotherOfficeFindsNothing() throws Exception {
+		String customerId = create(agent, "Gizli Müşteri", "0555 000 11 22", "HOT", 90, "[\"Deniz Konutları\"]");
+		var outsider = fixtures.user(fixtures.office("Rakip"), Role.TENANT_ADMIN);
+		for (var param : new String[][] { { "q", "mehmet" }, { "q", "0532 111" }, { "tag", "Deniz Konutları" },
+				{ "owner", agent.id().toString() } }) {
+			mvc.perform(get("/customers").param(param[0], param[1]).cookie(outsider.accessCookie()))
+				.andExpect(jsonPath("$.total").value(0));
+		}
+		mvc.perform(get("/customers/tags").cookie(outsider.accessCookie())).andExpect(jsonPath("$").isEmpty());
+		mvc.perform(get("/customers/phone-check").param("phone", "05550001122").cookie(outsider.accessCookie()))
+			.andExpect(jsonPath("$.exists").value(false))
+			.andExpect(jsonPath("$.ownerName").doesNotExist());
+		mvc.perform(post("/customers").with(xsrf())
+			.cookie(outsider.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(customerJson("Başka Biri", "0555 000 11 22", "WARM", 50, "[]")))
+			.andExpect(status().isCreated());
+		mvc.perform(put("/customers/" + customerId + "/description").with(xsrf())
+			.cookie(outsider.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"description\":\"silindi\"}")).andExpect(status().isNotFound());
+		mvc.perform(get("/customers/" + customerId).cookie(agent.accessCookie()))
+			.andExpect(jsonPath("$.description").value(""));
+	}
+
+	@Test
+	void interactionCorrectionsAreScopedToTheirCustomerAndAdminMayCorrect() throws Exception {
+		String first = create(agent, "Birinci", null, "WARM", 50, "[]");
+		String second = create(agent, "İkinci", null, "WARM", 50, "[]");
+		String noteId = JsonPath.read(mvc.perform(post("/customers/" + first + "/interactions").with(xsrf())
+			.cookie(agent.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"source\":\"TEXT\",\"body\":\"ilk not\"}"))
+			.andReturn()
+			.getResponse()
+			.getContentAsString(), "$.id");
+		// an id from another customer in the path
+		mvc.perform(put("/customers/" + second + "/interactions/" + noteId).with(xsrf())
+			.cookie(agent.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"body\":\"x\"}")).andExpect(status().isNotFound());
+		var outsider = fixtures.user(fixtures.office("Rakip2"), Role.TENANT_ADMIN);
+		mvc.perform(put("/customers/" + first + "/interactions/" + noteId).with(xsrf())
+			.cookie(outsider.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"body\":\"x\"}")).andExpect(status().isNotFound());
+		mvc.perform(put("/customers/" + first + "/interactions/" + noteId).with(xsrf())
+			.cookie(admin.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"body\":\"yönetici düzeltti\"}"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.body").value("yönetici düzeltti"));
+	}
+
+	@Test
+	void platformOperatorOnlySeesTheTenantOfItsToken() throws Exception {
+		var operator = fixtures.user(fixtures.office("Platform"), Role.SUPER_ADMIN);
+		mvc.perform(get("/customers").param("q", "mehmet").cookie(operator.accessCookie()))
+			.andExpect(jsonPath("$.total").value(0));
+		mvc.perform(get("/customers/tags").cookie(operator.accessCookie())).andExpect(jsonPath("$").isEmpty());
+	}
+
 }

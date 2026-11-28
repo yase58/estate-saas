@@ -44,7 +44,9 @@ class AuthApiTest {
 		assertThat(access.isHttpOnly()).isTrue();
 		assertThat(refresh.isHttpOnly()).isTrue();
 		assertThat(refresh.getPath()).isEqualTo("/auth");
-		assertThat(response.getHeaders("Set-Cookie")).allMatch(h -> h.contains("SameSite=Lax"));
+		assertThat(response.getHeaders("Set-Cookie")).filteredOn(h -> h.startsWith("estate_"))
+			.hasSize(2)
+			.allMatch(h -> h.contains("SameSite=Lax"));
 
 		mvc.perform(get("/auth/me").cookie(access))
 			.andExpect(status().isOk())
@@ -241,6 +243,7 @@ class AuthApiTest {
 			.getResponse();
 		assertThat(login.getCookie(AuthCookies.ACCESS).getPath()).isEqualTo("/api");
 		assertThat(login.getCookie(AuthCookies.REFRESH).getPath()).isEqualTo("/api/auth");
+		assertThat(login.getCookie("XSRF-TOKEN").getValue()).as("login issues a fresh CSRF token").isNotBlank();
 	}
 
 

@@ -18,13 +18,21 @@ import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 @EnableMethodSecurity
 class SecurityConfig {
 
+	/**
+	 * Double-submit cookie: the SPA reads XSRF-TOKEN (path "/" so every page sees it) and echoes it in
+	 * X-XSRF-TOKEN on state-changing requests. Login and logout replace it (AuthController).
+	 */
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http, TokenService tokens) {
-		// Double-submit cookie: the SPA reads XSRF-TOKEN (path "/" so every page sees it) and echoes it in
-		// X-XSRF-TOKEN on state-changing requests.
+	CookieCsrfTokenRepository csrfTokenRepository() {
 		var csrfTokens = CookieCsrfTokenRepository.withHttpOnlyFalse();
 		csrfTokens.setCookiePath("/");
 		csrfTokens.setCookieCustomizer(c -> c.sameSite("Lax"));
+		return csrfTokens;
+	}
+
+	@Bean
+	SecurityFilterChain securityFilterChain(HttpSecurity http, TokenService tokens,
+			CookieCsrfTokenRepository csrfTokens) {
 		// spa() installs its own repository, so ours must be set after it
 		// No token rotation: every cookie-authenticated request looks like a new login to the session-management
 		// filter, so rotating would invalidate the token of concurrent requests from the SPA.

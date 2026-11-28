@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -26,9 +27,18 @@ class AuthController {
 
 	private final AuthCookies cookies;
 
-	AuthController(AuthService auth, AuthCookies cookies) {
+	private final CsrfTokenRepository csrfTokens;
+
+	AuthController(AuthService auth, AuthCookies cookies, CsrfTokenRepository csrfTokens) {
 		this.auth = auth;
 		this.cookies = cookies;
+		this.csrfTokens = csrfTokens;
+	}
+
+	/** A new CSRF token at every change of identity, so a token planted before login is useless after it. */
+	private void renewCsrfToken(HttpServletRequest request, HttpServletResponse response) {
+		// overwriting the cookie is enough; one Set-Cookie header keeps the browser's view unambiguous
+		csrfTokens.saveToken(csrfTokens.generateToken(request), request, response);
 	}
 
 	/**
@@ -49,6 +59,7 @@ class AuthController {
 		return auth.login(request.email(), request.password())
 			.map(issued -> {
 				cookies.write(httpRequest, httpResponse, issued.accessToken(), issued.refreshToken());
+				renewCsrfToken(httpRequest, httpResponse);
 				return ResponseEntity.ok(TenantContext.call(issued.user().tenantId(), () -> auth.me(issued.user())));
 			})
 			.orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).build());
@@ -72,6 +83,7 @@ class AuthController {
 	ResponseEntity<Void> logout(HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
 		AuthCookies.read(httpRequest, AuthCookies.REFRESH).ifPresent(auth::logout);
 		cookies.clear(httpRequest, httpResponse);
+		renewCsrfToken(httpRequest, httpResponse);
 		return ResponseEntity.noContent().build();
 	}
 

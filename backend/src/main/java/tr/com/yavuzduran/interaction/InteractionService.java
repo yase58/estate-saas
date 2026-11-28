@@ -26,6 +26,10 @@ public class InteractionService {
 	private static final Set<InteractionSource> MANUAL = EnumSet.of(InteractionSource.TEXT, InteractionSource.CALL,
 			InteractionSource.MEETING);
 
+	/** Imported messages are records of what the customer wrote and are never edited (CLAUDE.md rule 5). */
+	private static final Set<InteractionSource> IMMUTABLE = EnumSet.of(InteractionSource.WHATSAPP,
+			InteractionSource.IMPORT);
+
 	private final InteractionRepository interactions;
 
 	private final CustomerService customers;
@@ -77,6 +81,9 @@ public class InteractionService {
 			.orElseThrow(() -> new NotFoundException("Kayıt bulunamadı"));
 		if (!user.isOfficeAdmin() && !interaction.getAuthorUserId().equals(user.userId())) {
 			throw new NotFoundException("Kayıt bulunamadı");
+		}
+		if (IMMUTABLE.contains(interaction.getSource())) {
+			throw new BadRequestException("İçe aktarılan mesajlar düzeltilemez");
 		}
 		interaction.correct(body.strip());
 		return InteractionResponse.of(interaction, authorNames().get(interaction.getAuthorUserId()));
