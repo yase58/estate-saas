@@ -20,7 +20,7 @@ import { isOfficeAdmin, useMe } from '@/features/auth/session'
 import { projectQuery } from '@/features/projects/api'
 import { ProjectDescriptionEditor } from '@/features/projects/description-editor'
 import { categoryLabel, formatDelivery, formatPriceRange, highlightLines } from '@/features/projects/format'
-import { Gallery } from '@/features/projects/gallery'
+import { Gallery } from '@/features/gallery/gallery'
 import { PitchCard } from '@/features/pitch/pitch-card'
 import { SubjectVoiceNotes } from '@/features/voice/subject-voice-notes'
 
@@ -89,7 +89,13 @@ function ProjectPage() {
         {p.location && <p className="text-muted-foreground">{p.location}</p>}
       </header>
 
-      <Gallery project={p} />
+      <Gallery
+        kind="projects"
+        ownerId={p.id}
+        name={p.name}
+        images={p.images}
+        emptyHint="Cephe, örnek daire ve vaziyet planı görsellerini ekleyin. İlk görsel kapak olur."
+      />
 
       <dl className="grid grid-cols-1 gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2">
         <Detail label="Fiyat" value={price || 'Belirtilmedi'} muted={!price} />

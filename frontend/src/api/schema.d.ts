@@ -91,9 +91,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_3"];
+        get: operations["list_5"];
         put?: never;
-        post: operations["create_4"];
+        post: operations["create_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -139,7 +139,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_4"];
+        get: operations["list_6"];
         put?: never;
         post: operations["add"];
         delete?: never;
@@ -235,10 +235,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
-        put: operations["update_4"];
+        get: operations["get_3"];
+        put: operations["update_6"];
         post?: never;
-        delete: operations["delete_3"];
+        delete: operations["delete_5"];
         options?: never;
         head?: never;
         patch?: never;
@@ -252,7 +252,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["updateDescription_1"];
+        put: operations["updateDescription_3"];
         post?: never;
         delete?: never;
         options?: never;
@@ -269,6 +269,198 @@ export interface paths {
         };
         get?: never;
         put: operations["updateStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_4"];
+        put?: never;
+        post: operations["create_5"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquiries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_2"];
+        put: operations["update_5"];
+        post?: never;
+        delete: operations["delete_4"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquiries/{id}/description": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateDescription_2"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_3"];
+        put?: never;
+        post: operations["create_4"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/listings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_1"];
+        put: operations["update_4"];
+        post?: never;
+        delete: operations["delete_3"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/listings/{id}/description": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateDescription_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/listings/{id}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addImage_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/listings/{id}/images/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["reorder_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/listings/{id}/images/{imageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["image_1"];
+        put?: never;
+        post?: never;
+        delete: operations["deleteImage_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/locations/districts/{id}/neighbourhoods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["neighbourhoods"];
+        put?: never;
+        post: operations["addNeighbourhood"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/locations/provinces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["provinces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/locations/provinces/{id}/districts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["districts"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -689,6 +881,69 @@ export interface components {
         ImageOrderRequest: {
             imageIds: string[];
         };
+        InquiryDescriptionRequest: {
+            description: string;
+        };
+        InquiryRequest: {
+            /** Format: int32 */
+            areaMax?: number;
+            /** Format: int32 */
+            areaMin?: number;
+            budgetMax?: number;
+            budgetMin?: number;
+            /** Format: uuid */
+            customerId: string;
+            /** @enum {string} */
+            dealType: "SALE" | "RENT";
+            districtIds?: number[];
+            mortgage?: boolean;
+            neighbourhoodIds?: string[];
+            /** @enum {string} */
+            propertyType: "APARTMENT" | "VILLA" | "DETACHED" | "LAND" | "COMMERCIAL";
+            /** Format: int32 */
+            provinceId?: number;
+            roomTypes?: string[];
+            /** @enum {string} */
+            status: "OPEN" | "CLOSED";
+            tradeIn?: boolean;
+            urgencyNote?: string;
+        };
+        InquiryResponse: {
+            /** Format: int32 */
+            areaMax: number | null;
+            /** Format: int32 */
+            areaMin: number | null;
+            budgetMax: number | null;
+            budgetMin: number | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            customerId: string;
+            customerName: string;
+            /** @enum {string} */
+            dealType: "SALE" | "RENT";
+            description: string;
+            districtIds: number[];
+            /** Format: uuid */
+            id: string;
+            locationText: string;
+            mortgage: boolean;
+            neighbourhoodIds: string[];
+            ownerName: string | null;
+            /** Format: uuid */
+            ownerUserId: string;
+            /** @enum {string} */
+            propertyType: "APARTMENT" | "VILLA" | "DETACHED" | "LAND" | "COMMERCIAL";
+            /** Format: int32 */
+            provinceId: number | null;
+            roomTypes: string[];
+            /** @enum {string} */
+            status: "OPEN" | "CLOSED";
+            tradeIn: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+            urgencyNote: string | null;
+        };
         InteractionRequest: {
             body: string;
             /** Format: date-time */
@@ -722,6 +977,120 @@ export interface components {
         InteractionUpdateRequest: {
             body: string;
         };
+        ListingDescriptionRequest: {
+            description: string;
+        };
+        ListingImageOrderRequest: {
+            imageIds: string[];
+        };
+        ListingImageResponse: {
+            contentType: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            position: number;
+            /** Format: int64 */
+            size: number;
+            url: string;
+        };
+        ListingListResponse: {
+            items: components["schemas"]["ListingResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        ListingRequest: {
+            address?: string;
+            /** Format: int32 */
+            areaGross?: number;
+            /** Format: int32 */
+            areaNet?: number;
+            /** Format: int32 */
+            buildingAge?: number;
+            contactName?: string;
+            contactPhone?: string;
+            /** @enum {string} */
+            dealType: "SALE" | "RENT";
+            /** @enum {string} */
+            deedStatus?: "CONDOMINIUM" | "CONSTRUCTION_SERVITUDE" | "SHARED" | "DETACHED_DEED" | "LAND_DEED" | "COOPERATIVE";
+            /** Format: int32 */
+            districtId?: number;
+            facades?: ("NORTH" | "SOUTH" | "EAST" | "WEST")[];
+            floor?: string;
+            mortgageEligible?: boolean;
+            /** Format: uuid */
+            neighbourhoodId?: string;
+            /** Format: uuid */
+            ownerUserId?: string;
+            price?: number;
+            /** @enum {string} */
+            propertyType: "APARTMENT" | "VILLA" | "DETACHED" | "LAND" | "COMMERCIAL";
+            /** Format: int32 */
+            provinceId?: number;
+            roomType?: string;
+            source?: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "PASSIVE" | "CLOSED";
+            title: string;
+        };
+        ListingResponse: {
+            address: string | null;
+            /** Format: int32 */
+            areaGross: number | null;
+            /** Format: int32 */
+            areaNet: number | null;
+            /** Format: int32 */
+            buildingAge: number | null;
+            canEdit: boolean;
+            contactName: string | null;
+            contactPhone: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @enum {string} */
+            dealType: "SALE" | "RENT";
+            /** @enum {string|null} */
+            deedStatus: "CONDOMINIUM" | "CONSTRUCTION_SERVITUDE" | "SHARED" | "DETACHED_DEED" | "LAND_DEED" | "COOPERATIVE" | null;
+            description: string;
+            /** Format: int32 */
+            districtId: number | null;
+            facades: ("NORTH" | "SOUTH" | "EAST" | "WEST")[];
+            floor: string | null;
+            /** Format: uuid */
+            id: string;
+            images: components["schemas"]["ListingImageResponse"][];
+            location: components["schemas"]["LocationNamesResponse"];
+            mortgageEligible: boolean;
+            /** Format: uuid */
+            neighbourhoodId: string | null;
+            ownerName: string | null;
+            /** Format: uuid */
+            ownerUserId: string;
+            price: number | null;
+            /** @enum {string} */
+            propertyType: "APARTMENT" | "VILLA" | "DETACHED" | "LAND" | "COMMERCIAL";
+            /** Format: int32 */
+            provinceId: number | null;
+            roomType: string | null;
+            source: string | null;
+            /** @enum {string} */
+            status: "ACTIVE" | "PASSIVE" | "CLOSED";
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        LocationNamesResponse: {
+            district: string | null;
+            neighbourhood: string | null;
+            province: string | null;
+        };
+        LocationResponse: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+        };
         LoginRequest: {
             email: string;
             password: string;
@@ -736,6 +1105,16 @@ export interface components {
             officeName: string;
             /** @enum {string} */
             role: "SUPER_ADMIN" | "TENANT_ADMIN" | "AGENT";
+        };
+        NeighbourhoodRequest: {
+            name: string;
+        };
+        NeighbourhoodResponse: {
+            /** Format: int32 */
+            districtId: number;
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         PhoneCheckResponse: {
             /** Format: uuid */
@@ -986,7 +1365,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_5: {
         parameters: {
             query?: {
                 q?: string;
@@ -1016,7 +1395,7 @@ export interface operations {
             };
         };
     };
-    create_4: {
+    create_6: {
         parameters: {
             query?: {
                 allowDuplicatePhone?: boolean;
@@ -1085,7 +1464,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -1257,7 +1636,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1279,7 +1658,7 @@ export interface operations {
             };
         };
     };
-    update_4: {
+    update_6: {
         parameters: {
             query?: {
                 allowDuplicatePhone?: boolean;
@@ -1307,7 +1686,7 @@ export interface operations {
             };
         };
     };
-    delete_3: {
+    delete_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -1327,7 +1706,7 @@ export interface operations {
             };
         };
     };
-    updateDescription_1: {
+    updateDescription_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1375,6 +1754,484 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CustomerResponse"];
+                };
+            };
+        };
+    };
+    list_4: {
+        parameters: {
+            query?: {
+                customerId?: string;
+                status?: "OPEN" | "CLOSED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InquiryResponse"][];
+                };
+            };
+        };
+    };
+    create_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InquiryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InquiryResponse"];
+                };
+            };
+        };
+    };
+    get_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InquiryResponse"];
+                };
+            };
+        };
+    };
+    update_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InquiryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InquiryResponse"];
+                };
+            };
+        };
+    };
+    delete_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateDescription_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InquiryDescriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InquiryResponse"];
+                };
+            };
+        };
+    };
+    list_3: {
+        parameters: {
+            query?: {
+                q?: string;
+                dealType?: "SALE" | "RENT";
+                propertyType?: "APARTMENT" | "VILLA" | "DETACHED" | "LAND" | "COMMERCIAL";
+                status?: "ACTIVE" | "PASSIVE" | "CLOSED";
+                provinceId?: number;
+                districtId?: number;
+                mine?: boolean;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListingListResponse"];
+                };
+            };
+        };
+    };
+    create_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListingResponse"];
+                };
+            };
+        };
+    };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListingResponse"];
+                };
+            };
+        };
+    };
+    update_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListingResponse"];
+                };
+            };
+        };
+    };
+    delete_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateDescription_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingDescriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListingResponse"];
+                };
+            };
+        };
+    };
+    addImage_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    image: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListingImageResponse"];
+                };
+            };
+        };
+    };
+    reorder_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingImageOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListingImageResponse"][];
+                };
+            };
+        };
+    };
+    image_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                imageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    deleteImage_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                imageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    neighbourhoods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NeighbourhoodResponse"][];
+                };
+            };
+        };
+    };
+    addNeighbourhood: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NeighbourhoodRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NeighbourhoodResponse"];
+                };
+            };
+        };
+    };
+    provinces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LocationResponse"][];
+                };
+            };
+        };
+    };
+    districts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LocationResponse"][];
                 };
             };
         };

@@ -16,10 +16,7 @@ export const categoryLabel: Record<ProjectCategory, string> = {
   LAND: 'Arsa',
 }
 
-/** Image URLs in responses are relative to the API root. */
-export function imageSrc(image: ProjectImage): string {
-  return `/api${image.url}`
-}
+export { imageSrc } from '@/features/gallery/image-src'
 
 export function formatPriceRange(p: Pick<Project, 'priceMin' | 'priceMax'>): string {
   return formatBudget(p.priceMin, p.priceMax)

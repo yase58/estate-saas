@@ -18,10 +18,18 @@ import { Route as AppTeamRouteImport } from './routes/_app/team'
 import { Route as AppTemplatesRouteImport } from './routes/_app/templates'
 import { Route as AppCustomersIndexRouteImport } from './routes/_app/customers/index'
 import { Route as AppCustomersNewRouteImport } from './routes/_app/customers/new'
+import { Route as AppInquiriesIndexRouteImport } from './routes/_app/inquiries/index'
+import { Route as AppInquiriesNewRouteImport } from './routes/_app/inquiries/new'
+import { Route as AppListingsIndexRouteImport } from './routes/_app/listings/index'
+import { Route as AppListingsNewRouteImport } from './routes/_app/listings/new'
 import { Route as AppProjectsIndexRouteImport } from './routes/_app/projects/index'
 import { Route as AppProjectsNewRouteImport } from './routes/_app/projects/new'
 import { Route as AppCustomersCustomerIdIndexRouteImport } from './routes/_app/customers/$customerId/index'
 import { Route as AppCustomersCustomerIdEditRouteImport } from './routes/_app/customers/$customerId/edit'
+import { Route as AppInquiriesInquiryIdIndexRouteImport } from './routes/_app/inquiries/$inquiryId/index'
+import { Route as AppInquiriesInquiryIdEditRouteImport } from './routes/_app/inquiries/$inquiryId/edit'
+import { Route as AppListingsListingIdIndexRouteImport } from './routes/_app/listings/$listingId/index'
+import { Route as AppListingsListingIdEditRouteImport } from './routes/_app/listings/$listingId/edit'
 import { Route as AppProjectsProjectIdIndexRouteImport } from './routes/_app/projects/$projectId/index'
 import { Route as AppProjectsProjectIdEditRouteImport } from './routes/_app/projects/$projectId/edit'
 
@@ -69,6 +77,26 @@ const AppCustomersNewRoute = AppCustomersNewRouteImport.update({
   path: '/customers/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInquiriesIndexRoute = AppInquiriesIndexRouteImport.update({
+  id: '/inquiries/',
+  path: '/inquiries/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInquiriesNewRoute = AppInquiriesNewRouteImport.update({
+  id: '/inquiries/new',
+  path: '/inquiries/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppListingsIndexRoute = AppListingsIndexRouteImport.update({
+  id: '/listings/',
+  path: '/listings/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppListingsNewRoute = AppListingsNewRouteImport.update({
+  id: '/listings/new',
+  path: '/listings/new',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppProjectsIndexRoute = AppProjectsIndexRouteImport.update({
   id: '/projects/',
   path: '/projects/',
@@ -89,6 +117,30 @@ const AppCustomersCustomerIdEditRoute =
   AppCustomersCustomerIdEditRouteImport.update({
     id: '/customers/$customerId/edit',
     path: '/customers/$customerId/edit',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppInquiriesInquiryIdIndexRoute =
+  AppInquiriesInquiryIdIndexRouteImport.update({
+    id: '/inquiries/$inquiryId/',
+    path: '/inquiries/$inquiryId/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppInquiriesInquiryIdEditRoute =
+  AppInquiriesInquiryIdEditRouteImport.update({
+    id: '/inquiries/$inquiryId/edit',
+    path: '/inquiries/$inquiryId/edit',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppListingsListingIdIndexRoute =
+  AppListingsListingIdIndexRouteImport.update({
+    id: '/listings/$listingId/',
+    path: '/listings/$listingId/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppListingsListingIdEditRoute =
+  AppListingsListingIdEditRouteImport.update({
+    id: '/listings/$listingId/edit',
+    path: '/listings/$listingId/edit',
     getParentRoute: () => AppRoute,
   } as any)
 const AppProjectsProjectIdIndexRoute =
@@ -112,12 +164,20 @@ export interface FileRoutesByFullPath {
   '/team': typeof AppTeamRoute
   '/templates': typeof AppTemplatesRoute
   '/customers/new': typeof AppCustomersNewRoute
+  '/inquiries/new': typeof AppInquiriesNewRoute
+  '/listings/new': typeof AppListingsNewRoute
   '/projects/new': typeof AppProjectsNewRoute
   '/customers/': typeof AppCustomersIndexRoute
+  '/inquiries/': typeof AppInquiriesIndexRoute
+  '/listings/': typeof AppListingsIndexRoute
   '/projects/': typeof AppProjectsIndexRoute
   '/customers/$customerId/edit': typeof AppCustomersCustomerIdEditRoute
+  '/inquiries/$inquiryId/edit': typeof AppInquiriesInquiryIdEditRoute
+  '/listings/$listingId/edit': typeof AppListingsListingIdEditRoute
   '/projects/$projectId/edit': typeof AppProjectsProjectIdEditRoute
   '/customers/$customerId/': typeof AppCustomersCustomerIdIndexRoute
+  '/inquiries/$inquiryId/': typeof AppInquiriesInquiryIdIndexRoute
+  '/listings/$listingId/': typeof AppListingsListingIdIndexRoute
   '/projects/$projectId/': typeof AppProjectsProjectIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -128,12 +188,20 @@ export interface FileRoutesByTo {
   '/templates': typeof AppTemplatesRoute
   '/': typeof AppIndexRoute
   '/customers/new': typeof AppCustomersNewRoute
+  '/inquiries/new': typeof AppInquiriesNewRoute
+  '/listings/new': typeof AppListingsNewRoute
   '/projects/new': typeof AppProjectsNewRoute
   '/customers': typeof AppCustomersIndexRoute
+  '/inquiries': typeof AppInquiriesIndexRoute
+  '/listings': typeof AppListingsIndexRoute
   '/projects': typeof AppProjectsIndexRoute
   '/customers/$customerId/edit': typeof AppCustomersCustomerIdEditRoute
+  '/inquiries/$inquiryId/edit': typeof AppInquiriesInquiryIdEditRoute
+  '/listings/$listingId/edit': typeof AppListingsListingIdEditRoute
   '/projects/$projectId/edit': typeof AppProjectsProjectIdEditRoute
   '/customers/$customerId': typeof AppCustomersCustomerIdIndexRoute
+  '/inquiries/$inquiryId': typeof AppInquiriesInquiryIdIndexRoute
+  '/listings/$listingId': typeof AppListingsListingIdIndexRoute
   '/projects/$projectId': typeof AppProjectsProjectIdIndexRoute
 }
 export interface FileRoutesById {
@@ -146,12 +214,20 @@ export interface FileRoutesById {
   '/_app/templates': typeof AppTemplatesRoute
   '/_app/': typeof AppIndexRoute
   '/_app/customers/new': typeof AppCustomersNewRoute
+  '/_app/inquiries/new': typeof AppInquiriesNewRoute
+  '/_app/listings/new': typeof AppListingsNewRoute
   '/_app/projects/new': typeof AppProjectsNewRoute
   '/_app/customers/': typeof AppCustomersIndexRoute
+  '/_app/inquiries/': typeof AppInquiriesIndexRoute
+  '/_app/listings/': typeof AppListingsIndexRoute
   '/_app/projects/': typeof AppProjectsIndexRoute
   '/_app/customers/$customerId/edit': typeof AppCustomersCustomerIdEditRoute
+  '/_app/inquiries/$inquiryId/edit': typeof AppInquiriesInquiryIdEditRoute
+  '/_app/listings/$listingId/edit': typeof AppListingsListingIdEditRoute
   '/_app/projects/$projectId/edit': typeof AppProjectsProjectIdEditRoute
   '/_app/customers/$customerId/': typeof AppCustomersCustomerIdIndexRoute
+  '/_app/inquiries/$inquiryId/': typeof AppInquiriesInquiryIdIndexRoute
+  '/_app/listings/$listingId/': typeof AppListingsListingIdIndexRoute
   '/_app/projects/$projectId/': typeof AppProjectsProjectIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -164,12 +240,20 @@ export interface FileRouteTypes {
     | '/team'
     | '/templates'
     | '/customers/new'
+    | '/inquiries/new'
+    | '/listings/new'
     | '/projects/new'
     | '/customers/'
+    | '/inquiries/'
+    | '/listings/'
     | '/projects/'
     | '/customers/$customerId/edit'
+    | '/inquiries/$inquiryId/edit'
+    | '/listings/$listingId/edit'
     | '/projects/$projectId/edit'
     | '/customers/$customerId/'
+    | '/inquiries/$inquiryId/'
+    | '/listings/$listingId/'
     | '/projects/$projectId/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -180,12 +264,20 @@ export interface FileRouteTypes {
     | '/templates'
     | '/'
     | '/customers/new'
+    | '/inquiries/new'
+    | '/listings/new'
     | '/projects/new'
     | '/customers'
+    | '/inquiries'
+    | '/listings'
     | '/projects'
     | '/customers/$customerId/edit'
+    | '/inquiries/$inquiryId/edit'
+    | '/listings/$listingId/edit'
     | '/projects/$projectId/edit'
     | '/customers/$customerId'
+    | '/inquiries/$inquiryId'
+    | '/listings/$listingId'
     | '/projects/$projectId'
   id:
     | '__root__'
@@ -197,12 +289,20 @@ export interface FileRouteTypes {
     | '/_app/templates'
     | '/_app/'
     | '/_app/customers/new'
+    | '/_app/inquiries/new'
+    | '/_app/listings/new'
     | '/_app/projects/new'
     | '/_app/customers/'
+    | '/_app/inquiries/'
+    | '/_app/listings/'
     | '/_app/projects/'
     | '/_app/customers/$customerId/edit'
+    | '/_app/inquiries/$inquiryId/edit'
+    | '/_app/listings/$listingId/edit'
     | '/_app/projects/$projectId/edit'
     | '/_app/customers/$customerId/'
+    | '/_app/inquiries/$inquiryId/'
+    | '/_app/listings/$listingId/'
     | '/_app/projects/$projectId/'
   fileRoutesById: FileRoutesById
 }
@@ -276,6 +376,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCustomersNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/inquiries/': {
+      id: '/_app/inquiries/'
+      path: '/inquiries'
+      fullPath: '/inquiries/'
+      preLoaderRoute: typeof AppInquiriesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/inquiries/new': {
+      id: '/_app/inquiries/new'
+      path: '/inquiries/new'
+      fullPath: '/inquiries/new'
+      preLoaderRoute: typeof AppInquiriesNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/listings/': {
+      id: '/_app/listings/'
+      path: '/listings'
+      fullPath: '/listings/'
+      preLoaderRoute: typeof AppListingsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/listings/new': {
+      id: '/_app/listings/new'
+      path: '/listings/new'
+      fullPath: '/listings/new'
+      preLoaderRoute: typeof AppListingsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/projects/': {
       id: '/_app/projects/'
       path: '/projects'
@@ -304,6 +432,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCustomersCustomerIdEditRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/inquiries/$inquiryId/': {
+      id: '/_app/inquiries/$inquiryId/'
+      path: '/inquiries/$inquiryId'
+      fullPath: '/inquiries/$inquiryId/'
+      preLoaderRoute: typeof AppInquiriesInquiryIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/inquiries/$inquiryId/edit': {
+      id: '/_app/inquiries/$inquiryId/edit'
+      path: '/inquiries/$inquiryId/edit'
+      fullPath: '/inquiries/$inquiryId/edit'
+      preLoaderRoute: typeof AppInquiriesInquiryIdEditRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/listings/$listingId/': {
+      id: '/_app/listings/$listingId/'
+      path: '/listings/$listingId'
+      fullPath: '/listings/$listingId/'
+      preLoaderRoute: typeof AppListingsListingIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/listings/$listingId/edit': {
+      id: '/_app/listings/$listingId/edit'
+      path: '/listings/$listingId/edit'
+      fullPath: '/listings/$listingId/edit'
+      preLoaderRoute: typeof AppListingsListingIdEditRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/projects/$projectId/': {
       id: '/_app/projects/$projectId/'
       path: '/projects/$projectId'
@@ -328,12 +484,20 @@ interface AppRouteChildren {
   AppTemplatesRoute: typeof AppTemplatesRoute
   AppIndexRoute: typeof AppIndexRoute
   AppCustomersNewRoute: typeof AppCustomersNewRoute
+  AppInquiriesNewRoute: typeof AppInquiriesNewRoute
+  AppListingsNewRoute: typeof AppListingsNewRoute
   AppProjectsNewRoute: typeof AppProjectsNewRoute
   AppCustomersIndexRoute: typeof AppCustomersIndexRoute
+  AppInquiriesIndexRoute: typeof AppInquiriesIndexRoute
+  AppListingsIndexRoute: typeof AppListingsIndexRoute
   AppProjectsIndexRoute: typeof AppProjectsIndexRoute
   AppCustomersCustomerIdEditRoute: typeof AppCustomersCustomerIdEditRoute
+  AppInquiriesInquiryIdEditRoute: typeof AppInquiriesInquiryIdEditRoute
+  AppListingsListingIdEditRoute: typeof AppListingsListingIdEditRoute
   AppProjectsProjectIdEditRoute: typeof AppProjectsProjectIdEditRoute
   AppCustomersCustomerIdIndexRoute: typeof AppCustomersCustomerIdIndexRoute
+  AppInquiriesInquiryIdIndexRoute: typeof AppInquiriesInquiryIdIndexRoute
+  AppListingsListingIdIndexRoute: typeof AppListingsListingIdIndexRoute
   AppProjectsProjectIdIndexRoute: typeof AppProjectsProjectIdIndexRoute
 }
 
@@ -344,12 +508,20 @@ const AppRouteChildren: AppRouteChildren = {
   AppTemplatesRoute: AppTemplatesRoute,
   AppIndexRoute: AppIndexRoute,
   AppCustomersNewRoute: AppCustomersNewRoute,
+  AppInquiriesNewRoute: AppInquiriesNewRoute,
+  AppListingsNewRoute: AppListingsNewRoute,
   AppProjectsNewRoute: AppProjectsNewRoute,
   AppCustomersIndexRoute: AppCustomersIndexRoute,
+  AppInquiriesIndexRoute: AppInquiriesIndexRoute,
+  AppListingsIndexRoute: AppListingsIndexRoute,
   AppProjectsIndexRoute: AppProjectsIndexRoute,
   AppCustomersCustomerIdEditRoute: AppCustomersCustomerIdEditRoute,
+  AppInquiriesInquiryIdEditRoute: AppInquiriesInquiryIdEditRoute,
+  AppListingsListingIdEditRoute: AppListingsListingIdEditRoute,
   AppProjectsProjectIdEditRoute: AppProjectsProjectIdEditRoute,
   AppCustomersCustomerIdIndexRoute: AppCustomersCustomerIdIndexRoute,
+  AppInquiriesInquiryIdIndexRoute: AppInquiriesInquiryIdIndexRoute,
+  AppListingsListingIdIndexRoute: AppListingsListingIdIndexRoute,
   AppProjectsProjectIdIndexRoute: AppProjectsProjectIdIndexRoute,
 }
 

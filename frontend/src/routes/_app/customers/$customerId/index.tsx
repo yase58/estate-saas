@@ -11,6 +11,7 @@ import { formatBudget, formatLastContact, formatPhone, whatsappLink } from '@/fe
 import { History } from '@/features/customers/history'
 import { StatusQuickEdit } from '@/features/customers/status-quick-edit'
 import { HeatScore, TemperatureLabel } from '@/features/customers/temperature'
+import { CustomerInquiries } from '@/features/inquiries/customer-inquiries'
 import { CustomerTasks } from '@/features/tasks/customer-tasks'
 import { FollowUpForm } from '@/features/tasks/follow-up-form'
 
@@ -107,6 +108,7 @@ function CustomerPage() {
       </dl>
 
       <CustomerTasks customerId={customerId} />
+      <CustomerInquiries customerId={customerId} />
       <DescriptionEditor key={c.updatedAt} customer={c} />
       <Separator />
       <History customerId={customerId} />

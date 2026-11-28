@@ -1338,7 +1338,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "$ref" : "#/components/schemas/LocationItem"
+                    "$ref" : "#/components/schemas/LocationResponse"
                   }
                 }
               }
@@ -1368,7 +1368,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "$ref" : "#/components/schemas/LocationItem"
+                    "$ref" : "#/components/schemas/LocationResponse"
                   }
                 }
               }
@@ -3062,7 +3062,7 @@
             }
           },
           "location" : {
-            "$ref" : "#/components/schemas/LocationNames"
+            "$ref" : "#/components/schemas/LocationNamesResponse"
           },
           "mortgageEligible" : {
             "type" : "boolean"
@@ -3109,19 +3109,7 @@
         },
         "required" : [ "address", "areaGross", "areaNet", "buildingAge", "canEdit", "contactName", "contactPhone", "createdAt", "dealType", "deedStatus", "description", "districtId", "facades", "floor", "id", "images", "location", "mortgageEligible", "neighbourhoodId", "ownerName", "ownerUserId", "price", "propertyType", "provinceId", "roomType", "source", "status", "title", "updatedAt" ]
       },
-      "LocationItem" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "name" : {
-            "type" : "string"
-          }
-        }
-      },
-      "LocationNames" : {
+      "LocationNamesResponse" : {
         "type" : "object",
         "properties" : {
           "district" : {
@@ -3133,7 +3121,21 @@
           "province" : {
             "type" : [ "string", "null" ]
           }
-        }
+        },
+        "required" : [ "district", "neighbourhood", "province" ]
+      },
+      "LocationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
       },
       "LoginRequest" : {
         "type" : "object",

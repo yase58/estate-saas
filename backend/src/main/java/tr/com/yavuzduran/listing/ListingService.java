@@ -24,7 +24,7 @@ import tr.com.yavuzduran.listing.dto.ListingListResponse;
 import tr.com.yavuzduran.listing.dto.ListingRequest;
 import tr.com.yavuzduran.listing.dto.ListingResponse;
 import tr.com.yavuzduran.location.LocationService;
-import tr.com.yavuzduran.location.dto.LocationNames;
+import tr.com.yavuzduran.location.dto.LocationNamesResponse;
 import tr.com.yavuzduran.storage.FileStorage;
 import tr.com.yavuzduran.storage.ImageUploads;
 import tr.com.yavuzduran.user.User;
@@ -269,7 +269,7 @@ public class ListingService {
 			.map(l -> new ListingResponse(l.getId(), l.getOwnerUserId(), names.get(l.getOwnerUserId()),
 					l.getDealType(), l.getPropertyType(), l.getTitle(), l.getStatus(), l.getContactName(),
 					l.getContactPhone(), l.getSource(), l.getProvinceId(), l.getDistrictId(), l.getNeighbourhoodId(),
-					new LocationNames(locations.provinceName(l.getProvinceId()),
+					new LocationNamesResponse(locations.provinceName(l.getProvinceId()),
 							locations.districtName(l.getDistrictId()), hoods.get(l.getNeighbourhoodId())),
 					l.getAddress(), l.getPrice(), l.getAreaGross(), l.getAreaNet(), l.getRoomType(), l.getFloor(),
 					l.getBuildingAge(), l.getDeedStatus(), l.getFacades(), l.isMortgageEligible(),

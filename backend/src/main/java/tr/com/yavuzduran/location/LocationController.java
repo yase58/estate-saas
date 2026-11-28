@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import tr.com.yavuzduran.location.dto.LocationItem;
+import tr.com.yavuzduran.location.dto.LocationResponse;
 import tr.com.yavuzduran.location.dto.NeighbourhoodRequest;
 import tr.com.yavuzduran.location.dto.NeighbourhoodResponse;
 
@@ -26,12 +26,12 @@ class LocationController {
 	}
 
 	@GetMapping("/provinces")
-	List<LocationItem> provinces() {
+	List<LocationResponse> provinces() {
 		return locations.provinces();
 	}
 
 	@GetMapping("/provinces/{id}/districts")
-	List<LocationItem> districts(@PathVariable int id) {
+	List<LocationResponse> districts(@PathVariable int id) {
 		return locations.districts(id);
 	}
 

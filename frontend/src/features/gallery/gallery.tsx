@@ -7,19 +7,34 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Spinner } from '@/components/ui/spinner'
-import { imageSrc, type Project } from './format'
+import { imageSrc, type GalleryImage } from './image-src'
+
+type Kind = 'projects' | 'listings'
 
 /**
- * The project's pictures: a large cover and a strip to open, reorder and remove them. The first picture is the
- * cover everywhere (list, shared pitch).
+ * Pictures of a project or listing: a large cover and a strip to open, reorder and remove them. The first picture
+ * is the cover everywhere (list, shared pitch).
  */
-export function Gallery({ project }: { project: Project }) {
+export function Gallery({
+  kind,
+  ownerId,
+  name,
+  images,
+  canEdit = true,
+  emptyHint,
+}: {
+  kind: Kind
+  ownerId: string
+  name: string
+  images: GalleryImage[]
+  canEdit?: boolean
+  emptyHint: string
+}) {
   const queryClient = useQueryClient()
   const input = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(0)
   const [open, setOpen] = useState<number | null>(null)
-  const images = project.images
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['projects'] })
+  const refresh = () => queryClient.invalidateQueries({ queryKey: [kind] })
 
   async function upload(files: FileList) {
     const list = Array.from(files)
@@ -29,8 +44,8 @@ export function Gallery({ project }: { project: Project }) {
     for (const file of list) {
       const form = new FormData()
       form.append('image', file, file.name)
-      const { data, error } = await api.POST('/projects/{id}/images', {
-        params: { path: { id: project.id } },
+      const { data, error } = await api.POST(kind === 'projects' ? '/projects/{id}/images' : '/listings/{id}/images', {
+        params: { path: { id: ownerId } },
         body: form as unknown as { image: string },
         bodySerializer: (body) => body as unknown as FormData,
       })
@@ -48,8 +63,8 @@ export function Gallery({ project }: { project: Project }) {
     const ids = images.map((i) => i.id)
     const [moved] = ids.splice(index, 1)
     ids.splice(index + delta, 0, moved)
-    const { error } = await api.PUT('/projects/{id}/images/order', {
-      params: { path: { id: project.id } },
+    const { error } = await api.PUT(kind === 'projects' ? '/projects/{id}/images/order' : '/listings/{id}/images/order', {
+      params: { path: { id: ownerId } },
       body: { imageIds: ids },
     })
     if (error) toast.error(problemMessage(error, 'Sıralama kaydedilemedi.'))
@@ -57,9 +72,10 @@ export function Gallery({ project }: { project: Project }) {
   }
 
   async function remove(imageId: string) {
-    const { error } = await api.DELETE('/projects/{id}/images/{imageId}', {
-      params: { path: { id: project.id, imageId } },
-    })
+    const { error } = await api.DELETE(
+      kind === 'projects' ? '/projects/{id}/images/{imageId}' : '/listings/{id}/images/{imageId}',
+      { params: { path: { id: ownerId, imageId } } },
+    )
     if (error) {
       toast.error(problemMessage(error, 'Görsel silinemedi.'))
       return
@@ -99,9 +115,9 @@ export function Gallery({ project }: { project: Project }) {
             <ImagesIcon />
           </EmptyMedia>
           <EmptyTitle>Henüz görsel yok</EmptyTitle>
-          <EmptyDescription>Cephe, örnek daire ve vaziyet planı görsellerini ekleyin. İlk görsel kapak olur.</EmptyDescription>
+          <EmptyDescription>{emptyHint}</EmptyDescription>
         </EmptyHeader>
-        <EmptyContent>{addButton}</EmptyContent>
+        {canEdit && <EmptyContent>{addButton}</EmptyContent>}
       </Empty>
     )
   }
@@ -116,7 +132,7 @@ export function Gallery({ project }: { project: Project }) {
         className="overflow-hidden rounded-xl bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         onClick={() => setOpen(0)}
       >
-        <img src={imageSrc(images[0])} alt={`${project.name} kapak görseli`} className="aspect-[16/10] w-full object-cover" />
+        <img src={imageSrc(images[0])} alt={`${name} kapak görseli`} className="aspect-[16/10] w-full object-cover" />
       </button>
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
         {images.map((image, index) => (
@@ -131,17 +147,18 @@ export function Gallery({ project }: { project: Project }) {
           </button>
         ))}
       </div>
-      <div>{addButton}</div>
+      {canEdit && <div>{addButton}</div>}
 
       <Dialog open={current != null} onOpenChange={(o) => !o && setOpen(null)}>
         <DialogContent className="max-w-3xl gap-3 p-3 sm:p-4">
-          <DialogTitle className="sr-only">{project.name} görselleri</DialogTitle>
+          <DialogTitle className="sr-only">{name} görselleri</DialogTitle>
           <DialogDescription className="text-sm">
             {open != null && `${open + 1} / ${images.length}${open === 0 ? ', kapak görseli' : ''}`}
           </DialogDescription>
           {current && open != null && (
             <>
               <img src={imageSrc(current)} alt="" className="max-h-[70dvh] w-full rounded-lg bg-muted object-contain" />
+              {canEdit && (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex gap-2">
                   <Button
@@ -168,6 +185,7 @@ export function Gallery({ project }: { project: Project }) {
                   Sil
                 </Button>
               </div>
+              )}
             </>
           )}
         </DialogContent>

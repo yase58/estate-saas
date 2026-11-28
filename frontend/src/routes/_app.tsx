@@ -1,10 +1,13 @@
-import { Link, Outlet, createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
+import { Link, Outlet, createFileRoute, redirect, useNavigate, useRouterState } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   Building2Icon,
   CalendarCheckIcon,
   ContactIcon,
   FileTextIcon,
+  HomeIcon,
+  LayersIcon,
+  SearchCheckIcon,
   LogOutIcon,
   MicIcon,
   UsersIcon,
@@ -35,22 +38,32 @@ export const Route = createFileRoute('/_app')({
 })
 
 type NavItem = {
-  to: '/customers' | '/note' | '/tasks' | '/projects' | '/team' | '/templates'
+  to: '/customers' | '/note' | '/tasks' | '/listings' | '/inquiries' | '/projects' | '/team' | '/templates'
   label: string
   icon: LucideIcon
   adminOnly?: boolean
   /** shown in the phone tab bar; the rest is in the account menu there */
   tab?: boolean
+  /** behind the single "Portföy" tab on phones */
+  portfolio?: boolean
 }
 
 const NAV: NavItem[] = [
   { to: '/customers', label: 'Müşteriler', icon: ContactIcon, tab: true },
   { to: '/note', label: 'Not', icon: MicIcon, tab: true },
   { to: '/tasks', label: 'Görevler', icon: CalendarCheckIcon, tab: true },
-  { to: '/projects', label: 'Projeler', icon: Building2Icon, tab: true },
+  { to: '/listings', label: 'İlanlar', icon: HomeIcon, portfolio: true },
+  { to: '/inquiries', label: 'Talepler', icon: SearchCheckIcon, portfolio: true },
+  { to: '/projects', label: 'Projeler', icon: Building2Icon, portfolio: true },
   { to: '/team', label: 'Ekip', icon: UsersIcon, adminOnly: true },
   { to: '/templates', label: 'Şablonlar', icon: FileTextIcon, adminOnly: true },
 ]
+
+/** One phone tab for listings, inquiries and projects; the pages switch between them with PortfolioTabs. */
+const PORTFOLIO_TAB = { to: '/listings', label: 'Portföy', icon: LayersIcon } as const
+
+const TAB_CLASS =
+  'flex h-16 flex-1 flex-col items-center justify-center gap-1 text-xs text-muted-foreground data-[status=active]:font-semibold data-[status=active]:text-primary'
 
 function initials(name: string) {
   return name
@@ -63,6 +76,7 @@ function initials(name: string) {
 
 function AppLayout() {
   const me = useMe()
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
   const items = NAV.filter((item) => !item.adminOnly || isOfficeAdmin(me.role))
 
   return (
@@ -104,16 +118,22 @@ function AppLayout() {
         aria-label="Ana menü"
         className="fixed inset-x-0 bottom-0 z-10 flex border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
-        {items.filter((item) => item.tab).map((item) => (
-          <Link
-            key={item.to}
-            to={item.to}
-            className="flex h-16 flex-1 flex-col items-center justify-center gap-1 text-xs text-muted-foreground data-[status=active]:font-semibold data-[status=active]:text-primary"
-          >
-            <item.icon className="size-5" aria-hidden="true" />
-            {item.label}
-          </Link>
-        ))}
+        {items
+          .filter((item) => item.tab)
+          .map((item) => (
+            <Link key={item.to} to={item.to} className={TAB_CLASS}>
+              <item.icon className="size-5" aria-hidden="true" />
+              {item.label}
+            </Link>
+          ))}
+        <Link
+          to={PORTFOLIO_TAB.to}
+          className={TAB_CLASS}
+          data-status={/^\/(listings|inquiries|projects)(\/|$)/.test(pathname) ? 'active' : undefined}
+        >
+          <PORTFOLIO_TAB.icon className="size-5" aria-hidden="true" />
+          {PORTFOLIO_TAB.label}
+        </Link>
       </nav>
     </div>
   )
@@ -123,7 +143,7 @@ function UserMenu({ compact = false }: { compact?: boolean }) {
   const me = useMe()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const menuItems = NAV.filter((item) => !item.tab && (!item.adminOnly || isOfficeAdmin(me.role)))
+  const menuItems = NAV.filter((item) => !item.tab && !item.portfolio && (!item.adminOnly || isOfficeAdmin(me.role)))
 
   async function logout() {
     await api.POST('/auth/logout')

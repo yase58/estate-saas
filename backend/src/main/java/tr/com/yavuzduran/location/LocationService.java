@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tr.com.yavuzduran.common.BadRequestException;
 import tr.com.yavuzduran.common.Ids;
 import tr.com.yavuzduran.common.NotFoundException;
-import tr.com.yavuzduran.location.dto.LocationItem;
+import tr.com.yavuzduran.location.dto.LocationResponse;
 import tr.com.yavuzduran.location.dto.NeighbourhoodResponse;
 import tr.com.yavuzduran.tenant.TenantContext;
 
@@ -35,7 +35,7 @@ public class LocationService {
 
 	private final NeighbourhoodRepository neighbourhoods;
 
-	private volatile List<LocationItem> provinces;
+	private volatile List<LocationResponse> provinces;
 
 	private volatile Map<Integer, District> districts;
 
@@ -47,22 +47,22 @@ public class LocationService {
 	record District(int id, int provinceId, String name) {
 	}
 
-	public List<LocationItem> provinces() {
+	public List<LocationResponse> provinces() {
 		if (provinces == null) {
-			provinces = jdbc.query("select id, name from provinces", (rs, i) -> new LocationItem(rs.getInt(1), rs.getString(2)))
+			provinces = jdbc.query("select id, name from provinces", (rs, i) -> new LocationResponse(rs.getInt(1), rs.getString(2)))
 				.stream()
-				.sorted(Comparator.comparing(LocationItem::name, turkish()))
+				.sorted(Comparator.comparing(LocationResponse::name, turkish()))
 				.toList();
 		}
 		return provinces;
 	}
 
-	public List<LocationItem> districts(int provinceId) {
+	public List<LocationResponse> districts(int provinceId) {
 		return allDistricts().values()
 			.stream()
 			.filter(d -> d.provinceId() == provinceId)
 			.sorted(Comparator.comparing(District::name, turkish()))
-			.map(d -> new LocationItem(d.id(), d.name()))
+			.map(d -> new LocationResponse(d.id(), d.name()))
 			.toList();
 	}
 
@@ -124,7 +124,7 @@ public class LocationService {
 		if (id == null) {
 			return null;
 		}
-		return provinces().stream().filter(p -> p.id() == id).map(LocationItem::name).findFirst().orElse(null);
+		return provinces().stream().filter(p -> p.id() == id).map(LocationResponse::name).findFirst().orElse(null);
 	}
 
 	public String districtName(Integer id) {
