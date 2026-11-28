@@ -34,7 +34,7 @@ architecture decisions and [docs/deployment.md](docs/deployment.md) for deployme
      (existing content is preserved).
   3. Lets the agent correct the text.
 * **Structured fields are entered via forms:** temperature status (`Cold`, `Warm`, `Hot`, `Positive`, `Passive`),
-  **heat score 0–100**, budget (min/max, currency, trade-in/mortgage note), project tags.
+  **heat score 0–100**, budget in TRY (min/max, trade-in/mortgage note), project tags.
 * **Follow-up:** the "Call back / schedule" form on the same screen takes a date-time and topic; the system adds a task
   to the **Tomorrow's To-Do / Tasks & Calendar** view.
 
@@ -75,7 +75,7 @@ architecture decisions and [docs/deployment.md](docs/deployment.md) for deployme
 | Backend | **Java 25 + Spring Boot 4.1 (Maven)** | Modular monolith, package `tr.com.yavuzduran`; Spring Security (JWT), Spring Data JPA (Hibernate `@TenantId`), Flyway |
 | Background jobs | **JobRunr** (on PostgreSQL) | Speech-to-text jobs, scheduled reminders; no separate queue service |
 | Speech-to-text | **whisper.cpp** (local, in-process via JNI) | No external service; audio never leaves the server (KVKK) |
-| Frontend | **React + Vite + TypeScript (PWA)** | Installable on phones; microphone recording in the browser |
+| Frontend | **React + Vite + TypeScript (PWA)**, Tailwind v4, shadcn/ui (Radix), TanStack Router + Query, React Hook Form + Zod | Phone-first, Turkish-only UI, light + dark; API types generated from OpenAPI |
 | File storage | Server disk volume (can move to S3-compatible storage later) | Audio recordings and images |
 | Helper libraries | libphonenumber, Apache POI, OpenCSV, ez-vcard | Phone normalisation, Excel/CSV, vCard |
 | Tests | JUnit + Testcontainers | Tenant-isolation tests against real PostgreSQL |
@@ -195,7 +195,7 @@ office; AI output is always a **suggestion/draft** and never written without use
 |---|---|---|
 | **Tenant** (office) | `id`, `name`, `plan`, `pool_policy`, `status` | Users, Customers, Projects, Listings, Inquiries |
 | **User** | `id`, `tenant_id`, `name`, `email`, `phone`, `role` | Tasks, Interactions |
-| **Customer** | `id`, `tenant_id`, `full_name`, `phone`, `temperature` (`COLD`/`WARM`/`HOT`/`POSITIVE`/`PASSIVE`), `heat_score` (0–100), `budget_min`, `budget_max`, `currency`, `description`, `last_contact_at` | Interactions, Tasks, Projects, Inquiries |
+| **Customer** | `id`, `tenant_id`, `full_name`, `phone`, `temperature` (`COLD`/`WARM`/`HOT`/`POSITIVE`/`PASSIVE`), `heat_score` (0–100), `owner_user_id`, `budget_min`, `budget_max` (TRY), `description`, `last_contact_at` | Interactions, Tasks, Projects, Inquiries |
 | **Interaction** (conversation/note) | `id`, `tenant_id`, `customer_id`, `user_id`, `source` (`VOICE`/`TEXT`/`WHATSAPP`), `audio_path`, `transcript`, `transcription_status`, `created_at` | Customer |
 | **Task** (calendar) | `id`, `tenant_id`, `user_id`, `customer_id`, `title`, `due_at`, `status` | Customer, User |
 | **Project** | `id`, `tenant_id`, `name`, `tag`, `location`, `room_types`, `price_min`, `price_max`, `payment_plan`, `delivery_date`, `description`, `status` | ProjectMedia, Customers |

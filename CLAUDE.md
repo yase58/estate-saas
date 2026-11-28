@@ -21,6 +21,8 @@ follow-up tasks, projects, listings/inquiries, rule-based matching, and later a 
    vector DBs or separate microservices. Queues → JobRunr (Postgres). Search → `pg_trgm`. Files → local disk volume.
 4. **Tenant isolation is mandatory.** Every tenant-owned table has `tenant_id` and an RLS policy; every query runs in a
    tenant context. See [ADR-0003](docs/adr/0003-multi-tenancy.md). A cross-tenant data leak is the worst possible bug.
+   Inside an office, an `AGENT` only sees customers assigned to them; `TENANT_ADMIN` sees all
+   ([ADR-0006](docs/adr/0006-auth-and-access.md)).
 5. **Never overwrite user-written text.** Transcripts and imported messages are *appended* with date/source labels.
 6. **Language:** code, comments, commits, docs, GitHub issues and replies to the developer in **English** (even when
    the developer writes Turkish). End users are Turkish-only: UI text is **Turkish**, single language, no i18n library.
@@ -69,7 +71,7 @@ Before every commit: `make backend-test` for backend changes, `make frontend-che
   Errors use RFC 9457 `ProblemDetail`.
 - **Persistence:** schema only through Flyway (`src/main/resources/db/migration`, `V{n}__{snake_case}.sql`);
   `ddl-auto=validate`. IDs are UUID. Timestamps `timestamptz`, stored in UTC; business time zone is
-  `Europe/Istanbul` (`app.timezone`). Money is `numeric(15,2)` + `currency char(3)`. Phones stored in E.164 (`+90…`)
+  `Europe/Istanbul` (`app.timezone`). Money is `numeric(15,2)`, **TRY only** (no currency column). Phones stored in E.164 (`+90…`)
   via libphonenumber.
 - **No Lombok.** Use records for DTOs, plain classes for entities.
 - **Background work** (transcription, imports, scheduled reminders) goes through JobRunr, never `new Thread`/`@Async`.
@@ -80,7 +82,9 @@ Before every commit: `make backend-test` for backend changes, `make frontend-che
 
 - Mobile-first; the field agent uses it on a phone. Must work as an installable PWA.
 - Talk to the backend only via relative `/api/...` URLs (same origin in dev and prod).
-- UI strings in Turkish; dates shown in `Europe/Istanbul`; currency formatted with `Intl.NumberFormat('tr-TR')`.
+- Stack ([ADR-0005](docs/adr/0005-frontend-stack.md)): Tailwind v4 + **shadcn/ui (radix base)**, TanStack Router,
+  TanStack Query, React Hook Form + Zod, API types generated from OpenAPI. Follow the `shadcn` skill rules.
+- UI strings in Turkish; dates shown in `Europe/Istanbul`; money always TRY via `Intl.NumberFormat('tr-TR')`.
 
 ## Workflow
 

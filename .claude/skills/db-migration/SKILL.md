@@ -16,7 +16,8 @@ match exactly.
 - Table names plural snake_case (`customers`, `project_media`). Columns snake_case.
 - Primary key `id uuid primary key` (generated in the application, UUIDv7).
 - Every table: `created_at timestamptz not null default now()`, `updated_at timestamptz not null default now()`.
-- Money: `numeric(15,2)` + `currency char(3) not null default 'TRY'`.
+- Money: `numeric(15,2)`, TRY only — no currency column (ADR-0007).
+- Agent-owned business rows (customers, …) also carry `owner_user_id uuid not null references users (id)` (ADR-0006).
 - Enums: `text` + `check (col in (...))` (easier to evolve than PG enums). Keep values UPPER_SNAKE matching the
   Java enum.
 - Foreign keys always indexed.
