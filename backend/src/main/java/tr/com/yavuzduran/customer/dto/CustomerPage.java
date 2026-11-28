@@ -1,6 +1,0 @@
-package tr.com.yavuzduran.customer.dto;
-
-import java.util.List;
-
-public record CustomerPage(List<CustomerResponse> items, long total, int page, int size) {
-}

@@ -100,6 +100,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/customers/phone-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["phoneCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/{customerId}/interactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
+        put?: never;
+        post: operations["add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/{customerId}/interactions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["correct"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/customers/{id}": {
         parameters: {
             query?: never;
@@ -111,6 +175,22 @@ export interface paths {
         put: operations["update_1"];
         post?: never;
         delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customers/{id}/description": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateDescription"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -176,6 +256,15 @@ export interface components {
             /** @enum {string} */
             role: "SUPER_ADMIN" | "TENANT_ADMIN" | "AGENT";
         };
+        CustomerListResponse: {
+            items: components["schemas"]["CustomerResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
         CustomerRequest: {
             budgetMax?: number;
             budgetMin?: number;
@@ -189,6 +278,7 @@ export interface components {
             phone?: string;
             /** Format: int32 */
             score?: number;
+            tags?: string[];
             /** @enum {string} */
             temperature: "COLD" | "WARM" | "HOT" | "POSITIVE" | "PASSIVE";
         };
@@ -205,15 +295,48 @@ export interface components {
             id: string;
             /** Format: date-time */
             lastContactAt: string | null;
+            ownerName: string | null;
             /** Format: uuid */
             ownerUserId: string;
             phone: string | null;
             /** Format: int32 */
             score: number;
+            tags: string[];
             /** @enum {string} */
             temperature: "COLD" | "WARM" | "HOT" | "POSITIVE" | "PASSIVE";
             /** Format: date-time */
             updatedAt: string;
+        };
+        DescriptionRequest: {
+            description: string;
+        };
+        InteractionRequest: {
+            body: string;
+            /** Format: date-time */
+            occurredAt?: string;
+            /** @enum {string} */
+            source: "TEXT" | "VOICE" | "CALL" | "MEETING" | "WHATSAPP" | "IMPORT";
+        };
+        InteractionResponse: {
+            authorName: string | null;
+            /** Format: uuid */
+            authorUserId: string;
+            body: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            customerId: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurredAt: string;
+            /** @enum {string} */
+            source: "TEXT" | "VOICE" | "CALL" | "MEETING" | "WHATSAPP" | "IMPORT";
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        InteractionUpdateRequest: {
+            body: string;
         };
         LoginRequest: {
             email: string;
@@ -229,6 +352,14 @@ export interface components {
             officeName: string;
             /** @enum {string} */
             role: "SUPER_ADMIN" | "TENANT_ADMIN" | "AGENT";
+        };
+        PhoneCheckResponse: {
+            /** Format: uuid */
+            customerId: string | null;
+            customerName: string | null;
+            exists: boolean;
+            ownerName: string | null;
+            phone: string | null;
         };
         ResetPasswordRequest: {
             password: string;
@@ -359,7 +490,16 @@ export interface operations {
     };
     list_1: {
         parameters: {
-            query?: never;
+            query?: {
+                q?: string;
+                temperature?: ("COLD" | "WARM" | "HOT" | "POSITIVE" | "PASSIVE")[];
+                minScore?: number;
+                maxScore?: number;
+                tag?: string;
+                owner?: string;
+                page?: number;
+                size?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -372,14 +512,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["CustomerResponse"][];
+                    "*/*": components["schemas"]["CustomerListResponse"];
                 };
             };
         };
     };
     create_1: {
         parameters: {
-            query?: never;
+            query?: {
+                allowDuplicatePhone?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -397,6 +539,124 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CustomerResponse"];
+                };
+            };
+        };
+    };
+    phoneCheck: {
+        parameters: {
+            query: {
+                phone: string;
+                exclude?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PhoneCheckResponse"];
+                };
+            };
+        };
+    };
+    tags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string[];
+                };
+            };
+        };
+    };
+    list_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InteractionResponse"][];
+                };
+            };
+        };
+    };
+    add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InteractionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InteractionResponse"];
+                };
+            };
+        };
+    };
+    correct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customerId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InteractionUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InteractionResponse"];
                 };
             };
         };
@@ -425,7 +685,9 @@ export interface operations {
     };
     update_1: {
         parameters: {
-            query?: never;
+            query?: {
+                allowDuplicatePhone?: boolean;
+            };
             header?: never;
             path: {
                 id: string;
@@ -466,6 +728,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    updateDescription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DescriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerResponse"];
+                };
             };
         };
     };

@@ -17,7 +17,7 @@ import tr.com.yavuzduran.auth.CurrentUser;
 import tr.com.yavuzduran.common.ConflictException;
 import tr.com.yavuzduran.common.NotFoundException;
 import tr.com.yavuzduran.common.PhoneNumbers;
-import tr.com.yavuzduran.customer.dto.CustomerPage;
+import tr.com.yavuzduran.customer.dto.CustomerListResponse;
 import tr.com.yavuzduran.customer.dto.CustomerRequest;
 import tr.com.yavuzduran.customer.dto.CustomerResponse;
 import tr.com.yavuzduran.customer.dto.PhoneCheckResponse;
@@ -50,12 +50,12 @@ public class CustomerService {
 	}
 
 	@Transactional(readOnly = true)
-	public CustomerPage search(CurrentUser user, CustomerFilter filter, int page, int size) {
+	public CustomerListResponse search(CurrentUser user, CustomerFilter filter, int page, int size) {
 		var scoped = new CustomerFilter(filter.query(), filter.temperatures(), filter.minScore(), filter.maxScore(),
 				filter.tag(), user.isOfficeAdmin() ? filter.ownerUserId() : user.userId());
 		var result = search.search(scoped, page, size);
 		var names = ownerNames();
-		return new CustomerPage(result.items().stream().map(c -> toResponse(c, names)).toList(), result.total(), page,
+		return new CustomerListResponse(result.items().stream().map(c -> toResponse(c, names)).toList(), result.total(), page,
 				size);
 	}
 

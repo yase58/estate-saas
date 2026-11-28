@@ -175,7 +175,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CustomerPage"
+                  "$ref" : "#/components/schemas/CustomerListResponse"
                 }
               }
             },
@@ -653,7 +653,7 @@
         },
         "required" : [ "email", "fullName", "password", "role" ]
       },
-      "CustomerPage" : {
+      "CustomerListResponse" : {
         "type" : "object",
         "properties" : {
           "items" : {
@@ -674,7 +674,8 @@
             "type" : "integer",
             "format" : "int64"
           }
-        }
+        },
+        "required" : [ "items", "page", "size", "total" ]
       },
       "CustomerRequest" : {
         "type" : "object",

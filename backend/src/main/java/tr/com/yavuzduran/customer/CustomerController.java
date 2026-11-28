@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import tr.com.yavuzduran.auth.CurrentUser;
-import tr.com.yavuzduran.customer.dto.CustomerPage;
+import tr.com.yavuzduran.customer.dto.CustomerListResponse;
 import tr.com.yavuzduran.customer.dto.CustomerRequest;
 import tr.com.yavuzduran.customer.dto.CustomerResponse;
 import tr.com.yavuzduran.customer.dto.DescriptionRequest;
@@ -44,7 +44,7 @@ class CustomerController {
 	 * @param owner only for office admins: customers of one agent
 	 */
 	@GetMapping
-	CustomerPage list(@AuthenticationPrincipal CurrentUser user, @RequestParam(required = false) String q,
+	CustomerListResponse list(@AuthenticationPrincipal CurrentUser user, @RequestParam(required = false) String q,
 			@RequestParam(required = false) Set<Temperature> temperature,
 			@RequestParam(required = false) @Min(0) @Max(100) Integer minScore,
 			@RequestParam(required = false) @Min(0) @Max(100) Integer maxScore,

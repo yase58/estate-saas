@@ -243,4 +243,21 @@ class AuthApiTest {
 		assertThat(login.getCookie(AuthCookies.REFRESH).getPath()).isEqualTo("/api/auth");
 	}
 
+
+	@Test
+	void csrfTokenStaysValidAcrossAuthenticatedRequests() throws Exception {
+		var agent = fixtures.user(fixtures.office("Csrf2"), Role.AGENT);
+		Cookie xsrf = new Cookie("XSRF-TOKEN", "sabit-token-123");
+		for (int i = 0; i < 2; i++) {
+			var response = mvc.perform(post("/customers").cookie(agent.accessCookie(), xsrf)
+				.header("X-XSRF-TOKEN", "sabit-token-123")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"fullName\":\"Müşteri " + i + "\",\"temperature\":\"WARM\",\"score\":10}"))
+				.andExpect(status().isCreated())
+				.andReturn()
+				.getResponse();
+			assertThat(response.getCookie("XSRF-TOKEN")).as("token must not rotate").isNull();
+		}
+	}
+
 }

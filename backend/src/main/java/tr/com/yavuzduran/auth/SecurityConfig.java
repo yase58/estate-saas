@@ -11,6 +11,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 
 @Configuration(proxyBeanMethods = false)
@@ -25,7 +26,11 @@ class SecurityConfig {
 		csrfTokens.setCookiePath("/");
 		csrfTokens.setCookieCustomizer(c -> c.sameSite("Lax"));
 		// spa() installs its own repository, so ours must be set after it
-		http.csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokens))
+		// No token rotation: every cookie-authenticated request looks like a new login to the session-management
+		// filter, so rotating would invalidate the token of concurrent requests from the SPA.
+		http.csrf(csrf -> csrf.spa()
+			.csrfTokenRepository(csrfTokens)
+			.sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()))
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.httpBasic(b -> b.disable())
 			.formLogin(f -> f.disable())

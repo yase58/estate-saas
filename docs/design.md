@@ -38,7 +38,8 @@ use them only for temperature.
 
 ## Rules
 
-- The one bold element per screen is the customer's temperature/score (coming with #3); everything else stays quiet.
+- The one bold element per screen is the customer's heat score (`HeatScore`: number in the display face, tinted by
+  temperature, with a 0–100 bar) plus the temperature edge on list rows; everything else stays quiet.
 - Copy is Turkish, sentence case, plain verbs ("Kişi ekle" → toast "… ekibe eklendi").
 - Errors say what happened and what to do; they come from the backend's `ProblemDetail.detail` when available.
 - Working product name **Portföy** is a placeholder (`APP_NAME` in `src/components/brand.tsx`).
