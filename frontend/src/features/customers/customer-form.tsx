@@ -25,6 +25,7 @@ import { Slider } from '@/components/ui/slider'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { projectListQuery } from '@/features/projects/api'
 import { tagsQuery } from './api'
 import { schema, toFormValues, type CustomerFormValues } from './customer-form-values'
 import {
@@ -57,7 +58,9 @@ export function CustomerForm({
 }) {
   const me = useMe()
   const admin = isOfficeAdmin(me.role)
-  const { data: tagSuggestions = [] } = useQuery(tagsQuery)
+  const { data: usedTags = [] } = useQuery(tagsQuery)
+  const { data: projects = [] } = useQuery(projectListQuery())
+  const tagSuggestions = [...new Set([...projects.map((p) => p.name), ...usedTags])]
   const { data: team = [] } = useQuery({ ...teamQuery, enabled: admin })
   const [phoneWarning, setPhoneWarning] = useState<PhoneWarning | null>(null)
   const [confirmDuplicate, setConfirmDuplicate] = useState(false)
@@ -231,7 +234,7 @@ export function CustomerForm({
             <Field>
               <FieldLabel htmlFor="tags">İlgilendiği projeler</FieldLabel>
               <TagInput id="tags" value={field.value} onChange={field.onChange} suggestions={tagSuggestions} />
-              <FieldDescription>Proje adını yazıp Enter’a basın.</FieldDescription>
+              <FieldDescription>Proje adını yazıp listeden seçin ya da Enter’a basın.</FieldDescription>
             </Field>
           )}
         />

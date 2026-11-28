@@ -1,6 +1,6 @@
 import { Link, Outlet, createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { CalendarCheckIcon, ContactIcon, LogOutIcon, MicIcon, UsersIcon } from 'lucide-react'
+import { Building2Icon, CalendarCheckIcon, ContactIcon, LogOutIcon, MicIcon, UsersIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { api } from '@/api/client'
 import { isOfficeAdmin, meQuery, roleLabel, useMe } from '@/features/auth/session'
@@ -26,12 +26,20 @@ export const Route = createFileRoute('/_app')({
   component: AppLayout,
 })
 
-type NavItem = { to: '/customers' | '/note' | '/tasks' | '/team'; label: string; icon: LucideIcon; adminOnly?: boolean }
+type NavItem = {
+  to: '/customers' | '/note' | '/tasks' | '/projects' | '/team'
+  label: string
+  icon: LucideIcon
+  adminOnly?: boolean
+  /** shown in the phone tab bar; the rest is in the account menu there */
+  tab?: boolean
+}
 
 const NAV: NavItem[] = [
-  { to: '/customers', label: 'Müşteriler', icon: ContactIcon },
-  { to: '/note', label: 'Not', icon: MicIcon },
-  { to: '/tasks', label: 'Görevler', icon: CalendarCheckIcon },
+  { to: '/customers', label: 'Müşteriler', icon: ContactIcon, tab: true },
+  { to: '/note', label: 'Not', icon: MicIcon, tab: true },
+  { to: '/tasks', label: 'Görevler', icon: CalendarCheckIcon, tab: true },
+  { to: '/projects', label: 'Projeler', icon: Building2Icon, tab: true },
   { to: '/team', label: 'Ekip', icon: UsersIcon, adminOnly: true },
 ]
 
@@ -87,7 +95,7 @@ function AppLayout() {
         aria-label="Ana menü"
         className="fixed inset-x-0 bottom-0 z-10 flex border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
-        {items.map((item) => (
+        {items.filter((item) => item.tab).map((item) => (
           <Link
             key={item.to}
             to={item.to}
@@ -106,6 +114,7 @@ function UserMenu({ compact = false }: { compact?: boolean }) {
   const me = useMe()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const menuItems = NAV.filter((item) => !item.tab && (!item.adminOnly || isOfficeAdmin(me.role)))
 
   async function logout() {
     await api.POST('/auth/logout')
@@ -138,6 +147,21 @@ function UserMenu({ compact = false }: { compact?: boolean }) {
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {compact && menuItems.length > 0 && (
+          <>
+            <DropdownMenuGroup>
+              {menuItems.map((item) => (
+                <DropdownMenuItem key={item.to} asChild>
+                  <Link to={item.to}>
+                    <item.icon />
+                    {item.label}
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+          </>
+        )}
         <DropdownMenuGroup>
           <DropdownMenuItem onSelect={() => void logout()}>
             <LogOutIcon />

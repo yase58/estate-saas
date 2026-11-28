@@ -9,7 +9,17 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { CATEGORIES, categoryLabel, type ProjectCategory } from '@/features/projects/format'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -30,6 +40,7 @@ const searchSchema = z.object({
   q: z.string().optional().catch(undefined),
   temperature: z.array(temperatureSchema).optional().catch(undefined),
   tag: z.string().optional().catch(undefined),
+  projectCategory: z.enum(['RESIDENTIAL', 'COMMERCIAL', 'MIXED', 'VILLA', 'LAND']).optional().catch(undefined),
   minScore: z.number().int().min(0).max(100).optional().catch(undefined),
 })
 
@@ -52,7 +63,7 @@ function CustomersPage() {
   const list = useInfiniteQuery(customerListQuery(search))
   const customers = list.data?.pages.flatMap((p) => p.items) ?? []
   const total = list.data?.pages[0]?.total ?? 0
-  const filtered = !!(search.q || search.temperature?.length || search.tag || search.minScore != null)
+  const filtered = !!(search.q || search.temperature?.length || search.tag || search.projectCategory || search.minScore != null)
 
   // debounce typing into the URL, so the search survives back/forward and reloads
   useEffect(() => {
@@ -124,9 +135,16 @@ function CustomersPage() {
 
         <div className="grid grid-cols-2 gap-2">
           <Select
-            value={search.tag ?? 'all'}
+            value={search.tag ? `tag:${search.tag}` : search.projectCategory ? `cat:${search.projectCategory}` : 'all'}
             onValueChange={(v) =>
-              void navigate({ search: (prev) => ({ ...prev, tag: v === 'all' ? undefined : v }), replace: true })
+              void navigate({
+                search: (prev) => ({
+                  ...prev,
+                  tag: v.startsWith('tag:') ? v.slice(4) : undefined,
+                  projectCategory: v.startsWith('cat:') ? (v.slice(4) as ProjectCategory) : undefined,
+                }),
+                replace: true,
+              })
             }
           >
             <SelectTrigger className="w-full" aria-label="Projeye göre süz">
@@ -135,8 +153,21 @@ function CustomersPage() {
             <SelectContent>
               <SelectGroup>
                 <SelectItem value="all">Tüm projeler</SelectItem>
+              </SelectGroup>
+              <SelectSeparator />
+              <SelectGroup>
+                <SelectLabel>Proje kategorisi</SelectLabel>
+                {CATEGORIES.map((c) => (
+                  <SelectItem key={c} value={`cat:${c}`}>
+                    {categoryLabel[c]} projeleri
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+              {tags.length > 0 && <SelectSeparator />}
+              <SelectGroup>
+                {tags.length > 0 && <SelectLabel>Etiket</SelectLabel>}
                 {tags.map((t) => (
-                  <SelectItem key={t} value={t}>
+                  <SelectItem key={t} value={`tag:${t}`}>
                     {t}
                   </SelectItem>
                 ))}

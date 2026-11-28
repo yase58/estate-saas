@@ -1,11 +1,13 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 import { api } from '@/api/client'
+import type { ProjectCategory } from '@/features/projects/format'
 import type { Temperature } from './format'
 
 export type CustomerSearch = {
   q?: string
   temperature?: Temperature[]
   tag?: string
+  projectCategory?: ProjectCategory
   minScore?: number
 }
 
@@ -22,6 +24,7 @@ export const customerListQuery = (search: CustomerSearch) =>
             q: search.q || undefined,
             temperature: search.temperature?.length ? search.temperature : undefined,
             tag: search.tag || undefined,
+            projectCategory: search.projectCategory,
             minScore: search.minScore,
             page: pageParam,
             size: PAGE_SIZE,

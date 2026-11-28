@@ -17,8 +17,12 @@ import { Route as AppTasksRouteImport } from './routes/_app/tasks'
 import { Route as AppTeamRouteImport } from './routes/_app/team'
 import { Route as AppCustomersIndexRouteImport } from './routes/_app/customers/index'
 import { Route as AppCustomersNewRouteImport } from './routes/_app/customers/new'
+import { Route as AppProjectsIndexRouteImport } from './routes/_app/projects/index'
+import { Route as AppProjectsNewRouteImport } from './routes/_app/projects/new'
 import { Route as AppCustomersCustomerIdIndexRouteImport } from './routes/_app/customers/$customerId/index'
 import { Route as AppCustomersCustomerIdEditRouteImport } from './routes/_app/customers/$customerId/edit'
+import { Route as AppProjectsProjectIdIndexRouteImport } from './routes/_app/projects/$projectId/index'
+import { Route as AppProjectsProjectIdEditRouteImport } from './routes/_app/projects/$projectId/edit'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -59,6 +63,16 @@ const AppCustomersNewRoute = AppCustomersNewRouteImport.update({
   path: '/customers/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppProjectsIndexRoute = AppProjectsIndexRouteImport.update({
+  id: '/projects/',
+  path: '/projects/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProjectsNewRoute = AppProjectsNewRouteImport.update({
+  id: '/projects/new',
+  path: '/projects/new',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppCustomersCustomerIdIndexRoute =
   AppCustomersCustomerIdIndexRouteImport.update({
     id: '/customers/$customerId/',
@@ -71,6 +85,18 @@ const AppCustomersCustomerIdEditRoute =
     path: '/customers/$customerId/edit',
     getParentRoute: () => AppRoute,
   } as any)
+const AppProjectsProjectIdIndexRoute =
+  AppProjectsProjectIdIndexRouteImport.update({
+    id: '/projects/$projectId/',
+    path: '/projects/$projectId/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppProjectsProjectIdEditRoute =
+  AppProjectsProjectIdEditRouteImport.update({
+    id: '/projects/$projectId/edit',
+    path: '/projects/$projectId/edit',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -79,9 +105,13 @@ export interface FileRoutesByFullPath {
   '/tasks': typeof AppTasksRoute
   '/team': typeof AppTeamRoute
   '/customers/new': typeof AppCustomersNewRoute
+  '/projects/new': typeof AppProjectsNewRoute
   '/customers/': typeof AppCustomersIndexRoute
+  '/projects/': typeof AppProjectsIndexRoute
   '/customers/$customerId/edit': typeof AppCustomersCustomerIdEditRoute
+  '/projects/$projectId/edit': typeof AppProjectsProjectIdEditRoute
   '/customers/$customerId/': typeof AppCustomersCustomerIdIndexRoute
+  '/projects/$projectId/': typeof AppProjectsProjectIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -90,9 +120,13 @@ export interface FileRoutesByTo {
   '/team': typeof AppTeamRoute
   '/': typeof AppIndexRoute
   '/customers/new': typeof AppCustomersNewRoute
+  '/projects/new': typeof AppProjectsNewRoute
   '/customers': typeof AppCustomersIndexRoute
+  '/projects': typeof AppProjectsIndexRoute
   '/customers/$customerId/edit': typeof AppCustomersCustomerIdEditRoute
+  '/projects/$projectId/edit': typeof AppProjectsProjectIdEditRoute
   '/customers/$customerId': typeof AppCustomersCustomerIdIndexRoute
+  '/projects/$projectId': typeof AppProjectsProjectIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -103,9 +137,13 @@ export interface FileRoutesById {
   '/_app/team': typeof AppTeamRoute
   '/_app/': typeof AppIndexRoute
   '/_app/customers/new': typeof AppCustomersNewRoute
+  '/_app/projects/new': typeof AppProjectsNewRoute
   '/_app/customers/': typeof AppCustomersIndexRoute
+  '/_app/projects/': typeof AppProjectsIndexRoute
   '/_app/customers/$customerId/edit': typeof AppCustomersCustomerIdEditRoute
+  '/_app/projects/$projectId/edit': typeof AppProjectsProjectIdEditRoute
   '/_app/customers/$customerId/': typeof AppCustomersCustomerIdIndexRoute
+  '/_app/projects/$projectId/': typeof AppProjectsProjectIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -116,9 +154,13 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/team'
     | '/customers/new'
+    | '/projects/new'
     | '/customers/'
+    | '/projects/'
     | '/customers/$customerId/edit'
+    | '/projects/$projectId/edit'
     | '/customers/$customerId/'
+    | '/projects/$projectId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -127,9 +169,13 @@ export interface FileRouteTypes {
     | '/team'
     | '/'
     | '/customers/new'
+    | '/projects/new'
     | '/customers'
+    | '/projects'
     | '/customers/$customerId/edit'
+    | '/projects/$projectId/edit'
     | '/customers/$customerId'
+    | '/projects/$projectId'
   id:
     | '__root__'
     | '/_app'
@@ -139,9 +185,13 @@ export interface FileRouteTypes {
     | '/_app/team'
     | '/_app/'
     | '/_app/customers/new'
+    | '/_app/projects/new'
     | '/_app/customers/'
+    | '/_app/projects/'
     | '/_app/customers/$customerId/edit'
+    | '/_app/projects/$projectId/edit'
     | '/_app/customers/$customerId/'
+    | '/_app/projects/$projectId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -207,6 +257,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCustomersNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/projects/': {
+      id: '/_app/projects/'
+      path: '/projects'
+      fullPath: '/projects/'
+      preLoaderRoute: typeof AppProjectsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/projects/new': {
+      id: '/_app/projects/new'
+      path: '/projects/new'
+      fullPath: '/projects/new'
+      preLoaderRoute: typeof AppProjectsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/customers/$customerId/': {
       id: '/_app/customers/$customerId/'
       path: '/customers/$customerId'
@@ -221,6 +285,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCustomersCustomerIdEditRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/projects/$projectId/': {
+      id: '/_app/projects/$projectId/'
+      path: '/projects/$projectId'
+      fullPath: '/projects/$projectId/'
+      preLoaderRoute: typeof AppProjectsProjectIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/projects/$projectId/edit': {
+      id: '/_app/projects/$projectId/edit'
+      path: '/projects/$projectId/edit'
+      fullPath: '/projects/$projectId/edit'
+      preLoaderRoute: typeof AppProjectsProjectIdEditRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -230,9 +308,13 @@ interface AppRouteChildren {
   AppTeamRoute: typeof AppTeamRoute
   AppIndexRoute: typeof AppIndexRoute
   AppCustomersNewRoute: typeof AppCustomersNewRoute
+  AppProjectsNewRoute: typeof AppProjectsNewRoute
   AppCustomersIndexRoute: typeof AppCustomersIndexRoute
+  AppProjectsIndexRoute: typeof AppProjectsIndexRoute
   AppCustomersCustomerIdEditRoute: typeof AppCustomersCustomerIdEditRoute
+  AppProjectsProjectIdEditRoute: typeof AppProjectsProjectIdEditRoute
   AppCustomersCustomerIdIndexRoute: typeof AppCustomersCustomerIdIndexRoute
+  AppProjectsProjectIdIndexRoute: typeof AppProjectsProjectIdIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -241,9 +323,13 @@ const AppRouteChildren: AppRouteChildren = {
   AppTeamRoute: AppTeamRoute,
   AppIndexRoute: AppIndexRoute,
   AppCustomersNewRoute: AppCustomersNewRoute,
+  AppProjectsNewRoute: AppProjectsNewRoute,
   AppCustomersIndexRoute: AppCustomersIndexRoute,
+  AppProjectsIndexRoute: AppProjectsIndexRoute,
   AppCustomersCustomerIdEditRoute: AppCustomersCustomerIdEditRoute,
+  AppProjectsProjectIdEditRoute: AppProjectsProjectIdEditRoute,
   AppCustomersCustomerIdIndexRoute: AppCustomersCustomerIdIndexRoute,
+  AppProjectsProjectIdIndexRoute: AppProjectsProjectIdIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
