@@ -13,9 +13,14 @@ forms and rules.
 
 - **Phases 1–5 contain no LLM.** Structured fields (temperature, heat score, budget, project, follow-up date) are
   entered through forms. Matching, scoring and alerts are rule-based and explainable.
-- **Voice notes** are transcribed by **whisper.cpp running inside the backend** (JNI binding, model file on a mounted
-  volume). Audio and text never leave the server. The transcript is appended to the customer's interaction history
-  and description with date and source labels; the agent can edit it.
+- **Voice notes** are transcribed by **whisper.cpp on the backend host**: the backend image contains the
+  `whisper-cli` binary (built from source in `backend/Dockerfile`) and `ffmpeg`; a JobRunr job converts the
+  recording to 16 kHz WAV and runs `whisper-cli` as a child process (model file on a mounted volume). Audio and text
+  never leave the server. The transcript is appended to the customer's interaction history and description with
+  date and source labels; the agent can correct it (the machine transcript is kept as `original_body`).
+  - *Amended 2026-11-28 (#4):* originally "in-process via JNI". A child process was chosen instead so that a native
+    crash or the model's ~1–2 GB working memory never affects the JVM, a hung run can be killed on timeout, and no
+    native library has to match the JDK. Concurrency is capped (`app.stt.max-concurrent`, default 1).
 - **Phase 6** adds an optional, per-tenant toggle "AI add-on" (issues #20–#24). AI output is always a suggestion that
   the user accepts; it is stored separately from user-written text.
 

@@ -69,6 +69,15 @@ jobrunr:
 
 app:
   timezone: Europe/Istanbul
+  audio-retention-days: 90
+  stt:
+    # production: large-v3-turbo (quantized) on the models volume, downloaded on first use (ADR-0007)
+    model-path: ${APP_STT_MODEL_PATH:/data/models/ggml-large-v3-turbo-q5_0.bin}
+    model-url: ${APP_STT_MODEL_URL:https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin}
+    language: tr
+    threads: ${APP_STT_THREADS:6}
+    max-concurrent: 1
+    timeout: 20m
   default-region: TR
   storage-dir: ${APP_STORAGE_DIR:./storage}
   auth:

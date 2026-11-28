@@ -1,4 +1,5 @@
 app:
+  storage-dir: target/test-storage
   auth:
     jwt-secret: dGVzdC1vbmx5LXNlY3JldC0zMi1ieXRlcy1sb25nLWtleSE=
     cookie-secure: false

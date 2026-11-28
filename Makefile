@@ -11,10 +11,10 @@ MVN_TEST := docker run --rm -v "$(CURDIR)":/workspace -w /workspace/backend \
 	eclipse-temurin:25-jdk
 FIX_OWNER := docker run --rm -v "$(CURDIR)":/workspace alpine chown -R $(UID):$(GID) /workspace/backend/target /workspace/.cache
 
-.PHONY: up down logs ps db-reset backend-test frontend-check check prod-up
+.PHONY: up down logs ps db-reset backend-test frontend-check check prod-up stt-model
 
 up:            ## Start postgres, backend (:8080/api) and frontend (:5173) in the background
-	$(DEV) up -d
+	$(DEV) up -d --build
 
 down:          ## Stop the dev stack (keeps the database)
 	$(DEV) down
@@ -39,3 +39,8 @@ check: backend-test frontend-check ## Everything that must pass before a commit
 
 prod-up:       ## Run the production compose stack locally (needs POSTGRES_PASSWORD, APP_DB_PASSWORD, APP_JWT_SECRET)
 	docker compose up --build
+
+stt-model:     ## Download the small development speech-to-text model into ./models (~60 MB)
+	mkdir -p models
+	test -f models/ggml-base-q5_1.bin || curl -fL -o models/ggml-base-q5_1.bin \
+		https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin

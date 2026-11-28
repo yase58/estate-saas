@@ -18,7 +18,7 @@ import tr.com.yavuzduran.TestcontainersConfiguration;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import({ TestcontainersConfiguration.class, Fixtures.class })
+@Import({ TestcontainersConfiguration.class, Fixtures.class, TestBeans.class })
 public @interface IntegrationTest {
 
 }

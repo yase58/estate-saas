@@ -1,0 +1,18 @@
+package tr.com.yavuzduran.support;
+
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+
+import tr.com.yavuzduran.stt.SpeechToText;
+
+@TestConfiguration(proxyBeanMethods = false)
+class TestBeans {
+
+	@Bean
+	@Primary
+	SpeechToText fakeSpeechToText() {
+		return new FakeSpeechToText();
+	}
+
+}

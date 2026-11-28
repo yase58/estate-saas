@@ -50,6 +50,7 @@ Makefile             Entry point for all dev commands
 | Backend build + all tests (Testcontainers) | `make backend-test` |
 | Frontend lint + type-check + build | `make frontend-check` |
 | Everything required before a commit | `make check` |
+| Download the small dev speech-to-text model (needed for voice notes in dev) | `make stt-model` |
 | Wipe the dev database | `make db-reset` (destroys data — ask first) |
 | Run the production compose locally | `POSTGRES_PASSWORD=… APP_DB_PASSWORD=… APP_JWT_SECRET=… make prod-up` |
 
@@ -75,6 +76,10 @@ Before every commit: `make backend-test` for backend changes, `make frontend-che
   via libphonenumber.
 - **No Lombok.** Use records for DTOs, plain classes for entities.
 - **Background work** (transcription, imports, scheduled reminders) goes through JobRunr, never `new Thread`/`@Async`.
+  Enqueue after commit (see `VoiceNoteService`). Nightly cross-office jobs iterate `app_tenant_ids()` and work inside
+  each tenant's context (see `AudioRetention`).
+- **Files** go through `storage.FileStorage` (always under `{storage}/{tenant_id}/`).
+- **Speech-to-text** is behind `stt.SpeechToText`; tests use `FakeSpeechToText` (the test JVM has no whisper/ffmpeg).
 - **Tenancy plumbing** (`tenant` package): tenant-owned entities extend `TenantEntity` (`@TenantId`); the tenant is
   bound per request from the access token (`TenantContext`, a `ScopedValue`) and written to the connection as
   `app.tenant_id` on every pool checkout, which the RLS policies read. Background jobs are `TenantJobRequest` +

@@ -18,7 +18,7 @@ Infrastructure must stay minimal: one database, one backend, one frontend.
 | Persistence | Spring Data JPA (Hibernate 7) + Flyway, `ddl-auto=validate` |
 | Auth | Spring Security, self-issued JWT validated with the OAuth2 resource-server support |
 | Background jobs | JobRunr (stores jobs in PostgreSQL) |
-| Speech-to-text | whisper.cpp, in-process via JNI (see ADR-0002) |
+| Speech-to-text | whisper.cpp CLI + ffmpeg in the backend image, run as child processes by a JobRunr job (see ADR-0002) |
 | Frontend | React 19 + Vite + TypeScript, installable PWA, served by nginx — details in ADR-0005 |
 | Tests | JUnit 5 + Testcontainers PostgreSQL |
 | Helpers | libphonenumber, Apache POI, OpenCSV, ez-vcard (added when the relevant issue starts) |

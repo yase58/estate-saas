@@ -13,6 +13,11 @@ jobrunr:
     port: 8000
 
 app:
+  stt:
+    # small model for development (make stt-model downloads it to ./models)
+    model-path: /workspace/models/ggml-base-q5_1.bin
+    model-url: https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin
+    threads: 4
   auth:
     # dev-only secret (base64 of 32 bytes)
     jwt-secret: ZGV2LW9ubHktc2VjcmV0LWRvLW5vdC11c2UtaW4tcHJvZCE=

@@ -36,10 +36,14 @@ public class InteractionService {
 
 	private final UserService users;
 
-	InteractionService(InteractionRepository interactions, CustomerService customers, UserService users) {
+	private final DescriptionBlocks blocks;
+
+	InteractionService(InteractionRepository interactions, CustomerService customers, UserService users,
+			DescriptionBlocks blocks) {
 		this.interactions = interactions;
 		this.customers = customers;
 		this.users = users;
+		this.blocks = blocks;
 	}
 
 	@Transactional(readOnly = true)
@@ -69,6 +73,9 @@ public class InteractionService {
 		Instant at = occurredAt == null ? Instant.now() : occurredAt;
 		var saved = interactions.save(new Interaction(customerId, user.userId(), source, body.strip(), at));
 		customers.touchContact(user, customerId, at);
+		if (DescriptionBlocks.appendsToDescription(source)) {
+			customers.appendToDescription(customerId, blocks.block(source, at, saved.getBody()));
+		}
 		return InteractionResponse.of(saved, authorNames().get(user.userId()));
 	}
 
@@ -85,7 +92,21 @@ public class InteractionService {
 		if (IMMUTABLE.contains(interaction.getSource())) {
 			throw new BadRequestException("İçe aktarılan mesajlar düzeltilemez");
 		}
+		if (interaction.getTranscriptStatus() == TranscriptStatus.PENDING) {
+			throw new BadRequestException("Kayıt henüz yazıya çevriliyor");
+		}
+		String before = interaction.getBody();
 		interaction.correct(body.strip());
+		if (DescriptionBlocks.appendsToDescription(interaction.getSource()) && !before.isBlank()) {
+			// keep the description in step if our appended block is still there unchanged
+			customers.replaceAppendedBlock(customerId,
+					blocks.block(interaction.getSource(), interaction.getOccurredAt(), before),
+					blocks.block(interaction.getSource(), interaction.getOccurredAt(), interaction.getBody()));
+		}
+		return InteractionResponse.of(interaction, authorNames().get(interaction.getAuthorUserId()));
+	}
+
+	InteractionResponse response(Interaction interaction) {
 		return InteractionResponse.of(interaction, authorNames().get(interaction.getAuthorUserId()));
 	}
 

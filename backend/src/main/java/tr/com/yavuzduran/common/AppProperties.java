@@ -14,7 +14,8 @@ public record AppProperties(
 		@DefaultValue("TR") String defaultRegion,
 		@DefaultValue("./storage") Path storageDir,
 		@DefaultValue Auth auth,
-		@DefaultValue Bootstrap bootstrap) {
+		@DefaultValue Bootstrap bootstrap,
+		@DefaultValue("90") int audioRetentionDays) {
 
 	/**
 	 * @param jwtSecret       Base64-encoded HMAC secret, at least 256 bits

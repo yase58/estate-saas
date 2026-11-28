@@ -20,8 +20,11 @@ The whole stack (PostgreSQL, backend, frontend) is deployed from the repo-root
    Coolify's proxy handles TLS. Do not expose `backend` or `postgres`.
 4. **Health check** (backend): `GET /api/actuator/health` on port `8080`.
 5. **Backups:** enable scheduled backups for the `postgres` service; also back up the `storage` volume
-   (audio recordings and images).
-6. **Auto deploy:** enable the GitHub webhook / auto-deploy on push to `master`.
+   (audio recordings and images). The `models` volume holds the speech-to-text model only (re-downloadable).
+6. **Speech-to-text:** the first voice note downloads `ggml-large-v3-turbo-q5_0.bin` (~550 MB) into the `models`
+   volume, so it takes a few minutes. Plan ~2 GB RAM for a transcription on top of the JVM. Tune
+   `APP_STT_THREADS` (default 6) to the server's cores.
+7. **Auto deploy:** enable the GitHub webhook / auto-deploy on push to `master`.
 
 ## Local smoke test of the production images
 

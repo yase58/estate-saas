@@ -39,8 +39,12 @@ services:
       APP_BOOTSTRAP_ADMIN_PASSWORD: ${APP_BOOTSTRAP_ADMIN_PASSWORD:-}
       APP_BOOTSTRAP_ADMIN_NAME: ${APP_BOOTSTRAP_ADMIN_NAME:-Ofis Yöneticisi}
       APP_STORAGE_DIR: /data/storage
+      # speech-to-text model; downloaded into the models volume on the first voice note (~550 MB)
+      APP_STT_MODEL_PATH: /data/models/ggml-large-v3-turbo-q5_0.bin
+      APP_STT_THREADS: ${APP_STT_THREADS:-6}
     volumes:
       - storage:/data/storage
+      - models:/data/models
 
   frontend:
     build:
@@ -52,3 +56,4 @@ services:
 volumes:
   pgdata:
   storage:
+  models:

@@ -340,6 +340,49 @@
         "tags" : [ "interaction-controller" ]
       }
     },
+    "/customers/{customerId}/interactions/voice" : {
+      "post" : {
+        "operationId" : "uploadVoice",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "customerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "audio" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "audio" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InteractionResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "interaction-controller" ]
+      }
+    },
     "/customers/{customerId}/interactions/{id}" : {
       "put" : {
         "operationId" : "correct",
@@ -370,6 +413,77 @@
           },
           "required" : true
         },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InteractionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "interaction-controller" ]
+      }
+    },
+    "/customers/{customerId}/interactions/{id}/audio" : {
+      "get" : {
+        "operationId" : "audio",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "customerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "interaction-controller" ]
+      }
+    },
+    "/customers/{customerId}/interactions/{id}/retry" : {
+      "post" : {
+        "operationId" : "retry",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "customerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -848,6 +962,9 @@
           "body" : {
             "type" : "string"
           },
+          "corrected" : {
+            "type" : "boolean"
+          },
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
@@ -855,6 +972,9 @@
           "customerId" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "hasAudio" : {
+            "type" : "boolean"
           },
           "id" : {
             "type" : "string",
@@ -868,12 +988,19 @@
             "type" : "string",
             "enum" : [ "TEXT", "VOICE", "CALL", "MEETING", "WHATSAPP", "IMPORT" ]
           },
+          "transcriptError" : {
+            "type" : [ "string", "null" ]
+          },
+          "transcriptStatus" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "PENDING", "DONE", "FAILED" ]
+          },
           "updatedAt" : {
             "type" : "string",
             "format" : "date-time"
           }
         },
-        "required" : [ "authorName", "authorUserId", "body", "createdAt", "customerId", "id", "occurredAt", "source", "updatedAt" ]
+        "required" : [ "authorName", "authorUserId", "body", "corrected", "createdAt", "customerId", "hasAudio", "id", "occurredAt", "source", "transcriptError", "transcriptStatus", "updatedAt" ]
       },
       "InteractionUpdateRequest" : {
         "type" : "object",

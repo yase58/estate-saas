@@ -32,6 +32,28 @@ public class Interaction extends TenantEntity {
 	@Column(name = "occurred_at", nullable = false)
 	private Instant occurredAt;
 
+	@Enumerated(EnumType.STRING)
+	@Column(name = "transcript_status")
+	private TranscriptStatus transcriptStatus;
+
+	@Column(name = "transcript_error")
+	private String transcriptError;
+
+	@Column(name = "original_body")
+	private String originalBody;
+
+	@Column(name = "audio_path")
+	private String audioPath;
+
+	@Column(name = "audio_content_type")
+	private String audioContentType;
+
+	@Column(name = "audio_size")
+	private Long audioSize;
+
+	@Column(name = "audio_deleted_at")
+	private Instant audioDeletedAt;
+
 	protected Interaction() {
 	}
 
@@ -63,7 +85,77 @@ public class Interaction extends TenantEntity {
 		return occurredAt;
 	}
 
+	/** A voice note waiting for its transcript. */
+	public static Interaction voice(UUID customerId, UUID authorUserId, Instant occurredAt) {
+		var interaction = new Interaction(customerId, authorUserId, InteractionSource.VOICE, "", occurredAt);
+		interaction.transcriptStatus = TranscriptStatus.PENDING;
+		return interaction;
+	}
+
+	public TranscriptStatus getTranscriptStatus() {
+		return transcriptStatus;
+	}
+
+	public String getTranscriptError() {
+		return transcriptError;
+	}
+
+	public String getOriginalBody() {
+		return originalBody;
+	}
+
+	public String getAudioPath() {
+		return audioPath;
+	}
+
+	public String getAudioContentType() {
+		return audioContentType;
+	}
+
+	public Long getAudioSize() {
+		return audioSize;
+	}
+
+	public Instant getAudioDeletedAt() {
+		return audioDeletedAt;
+	}
+
+	public boolean hasAudio() {
+		return audioPath != null;
+	}
+
+	public void attachAudio(String path, String contentType, long size) {
+		this.audioPath = path;
+		this.audioContentType = contentType;
+		this.audioSize = size;
+	}
+
+	public void audioDeleted(Instant at) {
+		this.audioPath = null;
+		this.audioDeletedAt = at;
+	}
+
+	public void transcribed(String text) {
+		this.body = text;
+		this.transcriptStatus = TranscriptStatus.DONE;
+		this.transcriptError = null;
+	}
+
+	public void transcriptionFailed(String error) {
+		this.transcriptStatus = TranscriptStatus.FAILED;
+		this.transcriptError = error;
+	}
+
+	public void retryTranscription() {
+		this.transcriptStatus = TranscriptStatus.PENDING;
+		this.transcriptError = null;
+	}
+
+	/** Replaces the text; for a voice note the first machine transcript is kept in {@code originalBody}. */
 	public void correct(String body) {
+		if (source == InteractionSource.VOICE && originalBody == null) {
+			originalBody = this.body;
+		}
 		this.body = body;
 	}
 
