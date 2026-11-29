@@ -35,9 +35,13 @@ class UserController {
 
 	private final tr.com.yavuzduran.audit.AuditService audit;
 
-	UserController(UserService users, tr.com.yavuzduran.audit.AuditService audit) {
+	private final org.springframework.transaction.support.TransactionTemplate tx;
+
+	UserController(UserService users, tr.com.yavuzduran.audit.AuditService audit,
+			org.springframework.transaction.support.TransactionTemplate tx) {
 		this.users = users;
 		this.audit = audit;
+		this.tx = tx;
 	}
 
 	@GetMapping
@@ -48,26 +52,33 @@ class UserController {
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	UserResponse create(@AuthenticationPrincipal CurrentUser me, @Valid @RequestBody CreateUserRequest request) {
-		var created = UserResponse.of(users.create(request.email(), request.fullName(), request.role(), request.password()));
-		audit.record(me, AuditAction.USER_CREATED, "USER", created.id(), created.fullName() + ", " + created.role());
-		return created;
+		// the change and its audit entry commit together
+		return tx.execute(s -> {
+			var created = UserResponse.of(users.create(request.email(), request.fullName(), request.role(), request.password()));
+			audit.record(me, AuditAction.USER_CREATED, "USER", created.id(), created.fullName() + ", " + created.role());
+			return created;
+		});
 	}
 
 	@PutMapping("/{id}")
 	UserResponse update(@AuthenticationPrincipal CurrentUser me, @PathVariable UUID id,
 			@Valid @RequestBody UpdateUserRequest request) {
-		var updated = UserResponse.of(users.update(id, request.fullName(), request.role(), request.active()));
-		audit.record(me, AuditAction.USER_CHANGED, "USER", id,
-				updated.fullName() + ", " + updated.role() + (updated.active() ? "" : ", pasif"));
-		return updated;
+		return tx.execute(s -> {
+			var updated = UserResponse.of(users.update(id, request.fullName(), request.role(), request.active()));
+			audit.record(me, AuditAction.USER_CHANGED, "USER", id,
+					updated.fullName() + ", " + updated.role() + (updated.active() ? "" : ", pasif"));
+			return updated;
+		});
 	}
 
 	@PostMapping("/{id}/password")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void resetPassword(@AuthenticationPrincipal CurrentUser me, @PathVariable UUID id,
 			@Valid @RequestBody ResetPasswordRequest request) {
-		users.resetPassword(id, request.password());
-		audit.record(me, AuditAction.PASSWORD_RESET, "USER", id, users.get(id).getFullName());
+		tx.executeWithoutResult(s -> {
+			users.resetPassword(id, request.password());
+			audit.record(me, AuditAction.PASSWORD_RESET, "USER", id, users.get(id).getFullName());
+		});
 	}
 
 }

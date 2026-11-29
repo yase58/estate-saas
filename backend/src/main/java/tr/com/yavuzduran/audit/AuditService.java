@@ -17,8 +17,8 @@ import tr.com.yavuzduran.user.Role;
 import tr.com.yavuzduran.user.UserService;
 
 /**
- * Append-only audit log of the current office (#19). Entries are written in the caller's transaction, so an
- * action that rolls back leaves no entry; only office admins read them.
+ * Append-only audit log of the current office (#19). Entries join the caller's transaction where there is one
+ * (a rolled-back change leaves no entry); only office admins read them.
  */
 @Service
 public class AuditService {
@@ -60,7 +60,7 @@ public class AuditService {
 			throw new NotFoundException("Bulunamadı");
 		}
 		return jdbc.query("select * from audit_events where tenant_id = ? and (?::text is null or action = ?) "
-				+ "and created_at < ? order by created_at desc limit 200",
+				+ "and created_at < ? order by created_at desc, id desc limit 200",
 				(rs, i) -> new AuditEventResponse(rs.getObject("id", UUID.class), rs.getString("actor_label"),
 						AuditAction.valueOf(rs.getString("action")), rs.getString("subject_type"),
 						rs.getObject("subject_id", UUID.class), rs.getString("detail"),

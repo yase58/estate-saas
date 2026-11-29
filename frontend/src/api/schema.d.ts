@@ -2773,7 +2773,9 @@ export interface operations {
                 temperature?: "COLD" | "WARM" | "HOT" | "POSITIVE" | "PASSIVE";
                 tag?: string;
             };
-            header?: never;
+            header?: {
+                "Sec-Fetch-Site"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -2796,7 +2798,9 @@ export interface operations {
                 format?: "CSV" | "XLSX";
                 status?: "OPEN" | "CLOSED";
             };
-            header?: never;
+            header?: {
+                "Sec-Fetch-Site"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -2820,7 +2824,9 @@ export interface operations {
                 status?: "ACTIVE" | "PASSIVE" | "CLOSED";
                 dealType?: "SALE" | "RENT";
             };
-            header?: never;
+            header?: {
+                "Sec-Fetch-Site"?: string;
+            };
             path?: never;
             cookie?: never;
         };

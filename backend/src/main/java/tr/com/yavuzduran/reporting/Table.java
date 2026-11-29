@@ -32,10 +32,11 @@ record Table(String sheetName, List<String> header, List<List<String>> rows) {
 	static String csvCell(String value) {
 		String v = value == null ? "" : value;
 		// a leading =, +, - or @ would run as a formula in Excel (CSV injection)
-		if (!v.isEmpty() && "=+-@\t\r".indexOf(v.charAt(0)) >= 0 && !v.matches("^[+-]?\\d[\\d.,]*$")) {
+		String lead = v.stripLeading();
+		if (!lead.isEmpty() && "=+-@\t\r\n".indexOf(lead.charAt(0)) >= 0 && !v.matches("^[+-]?\\d[\\d.,]*$")) {
 			v = "'" + v;
 		}
-		if (v.contains(";") || v.contains("\"") || v.contains("\n") || v.contains("\r")) {
+		if (v.contains(";") || v.contains("\"") || v.contains("\n") || v.contains("\r") || !v.equals(v.strip())) {
 			v = "\"" + v.replace("\"", "\"\"") + "\"";
 		}
 		return v;
@@ -101,7 +102,19 @@ record Table(String sheetName, List<String> header, List<List<String>> rows) {
 			return "";
 		}
 		var out = new StringBuilder();
-		for (char c : s.toCharArray()) {
+		char[] chars = s.toCharArray();
+		for (int i = 0; i < chars.length; i++) {
+			char c = chars[i];
+			if (c == 0xFFFE || c == 0xFFFF) {
+				continue;
+			}
+			if (Character.isHighSurrogate(c) && i + 1 < chars.length && Character.isLowSurrogate(chars[i + 1])) {
+				out.append(c).append(chars[++i]);
+				continue;
+			}
+			if (Character.isSurrogate(c)) {
+				continue;
+			}
 			switch (c) {
 				case '&' -> out.append("&amp;");
 				case '<' -> out.append("&lt;");

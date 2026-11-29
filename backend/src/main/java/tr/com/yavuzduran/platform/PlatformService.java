@@ -111,8 +111,13 @@ class PlatformService {
 			OfficeRequest o = request.office();
 			tenants.create(id, o.name().strip())
 				.configure(o.name().strip(), o.active(), o.plan(), o.maxUsers(), o.maxStorageMb(), o.maxSttMinutes());
-			return UserResponse.of(users.create(request.adminEmail(), request.adminName().strip(), Role.TENANT_ADMIN,
-					password));
+			var firstAdmin = UserResponse.of(users.create(request.adminEmail(), request.adminName().strip(),
+					Role.TENANT_ADMIN, password));
+			audit.recordOperator(tr.com.yavuzduran.audit.AuditAction.OFFICE_CHANGED, null, null,
+					"Ofis oluşturuldu, paket " + o.plan());
+			audit.recordOperator(tr.com.yavuzduran.audit.AuditAction.USER_CREATED, "USER", firstAdmin.id(),
+					firstAdmin.fullName() + ", " + firstAdmin.role());
+			return firstAdmin;
 		}));
 		return new InvitedUserResponse(admin, password);
 	}

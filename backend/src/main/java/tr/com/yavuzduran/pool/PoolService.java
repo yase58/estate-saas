@@ -224,17 +224,23 @@ public class PoolService {
 		}
 		var me = users.findForAuth(user.userId()).orElseThrow();
 		String cleanNote = note == null || note.isBlank() ? null : note.strip();
+		int updated;
 		if (accept) {
-			audit.record(user, tr.com.yavuzduran.audit.AuditAction.CONTACT_SHARED, request.subjectType(),
-					request.subjectId(), request.requesterOffice() + ", " + request.requesterName());
-			jdbc.update("update contact_requests set status = 'ACCEPTED', responder_name = ?, responder_email = ?, "
-					+ "responder_office = ?, response_note = ?, responded_at = now(), updated_at = now() "
-					+ "where id = ? and status = 'PENDING'", me.getFullName(), me.getEmail(),
+			updated = jdbc.update("update contact_requests set status = 'ACCEPTED', responder_name = ?, "
+					+ "responder_email = ?, responder_office = ?, response_note = ?, responded_at = now(), "
+					+ "updated_at = now() where id = ? and status = 'PENDING'", me.getFullName(), me.getEmail(),
 					tenants.current().getName(), cleanNote, id);
 		}
 		else {
-			jdbc.update("update contact_requests set status = 'DECLINED', response_note = ?, responded_at = now(), "
-					+ "updated_at = now() where id = ? and status = 'PENDING'", cleanNote, id);
+			updated = jdbc.update("update contact_requests set status = 'DECLINED', response_note = ?, "
+					+ "responded_at = now(), updated_at = now() where id = ? and status = 'PENDING'", cleanNote, id);
+		}
+		if (updated == 0) {
+			throw new BadRequestException("Bu istek zaten yanıtlandı");
+		}
+		if (accept) {
+			audit.record(user, tr.com.yavuzduran.audit.AuditAction.CONTACT_SHARED, request.subjectType(),
+					request.subjectId(), request.requesterOffice() + ", " + request.requesterName());
 		}
 		return find(id).orElseThrow();
 	}

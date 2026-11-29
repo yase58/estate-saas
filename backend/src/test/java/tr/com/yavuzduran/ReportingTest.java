@@ -3,6 +3,7 @@ package tr.com.yavuzduran;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -125,6 +126,44 @@ class ReportingTest {
 			.isInstanceOf(org.springframework.dao.DataAccessException.class);
 		assertThatThrownBy(() -> TenantContext.call(agent.tenantId(), () -> jdbc.update("delete from audit_events")))
 			.isInstanceOf(org.springframework.dao.DataAccessException.class);
+	}
+
+	@Test
+	void exportsStayInTheOfficeAndStartOnlyFromTheApp() throws Exception {
+		String customerId = JsonPath.read(mvc.perform(get("/customers").cookie(otherAgent.accessCookie()))
+			.andReturn().getResponse().getContentAsString(), "$.items[0].id");
+		mvc.perform(post("/inquiries").with(xsrf())
+			.cookie(otherAgent.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"customerId\":\"" + customerId + "\",\"dealType\":\"SALE\",\"propertyType\":\"VILLA\","
+					+ "\"status\":\"OPEN\",\"mortgage\":false,\"tradeIn\":false}"))
+			.andExpect(status().isCreated());
+		for (String path : new String[] { "/exports/customers", "/exports/inquiries", "/exports/listings" }) {
+			String csv = new String(mvc.perform(get(path).param("format", "CSV").cookie(outsider.accessCookie()))
+				.andReturn().getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
+			assertThat(csv).doesNotContain("Ayla Sıcak").doesNotContain("Başkasının Müşterisi");
+		}
+		String own = new String(mvc.perform(get("/exports/inquiries").param("format", "CSV").cookie(agent.accessCookie()))
+			.andReturn().getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
+		assertThat(own).doesNotContain("Başkasının Müşterisi");
+		String theirs = new String(mvc.perform(get("/exports/inquiries").param("format", "CSV")
+			.cookie(otherAgent.accessCookie())).andReturn().getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
+		assertThat(theirs).contains("Başkasının Müşterisi");
+		// a link on another site cannot start an export in the user's name
+		mvc.perform(get("/exports/customers").header("Sec-Fetch-Site", "cross-site").cookie(agent.accessCookie()))
+			.andExpect(status().isForbidden());
+		mvc.perform(get("/exports/customers").header("Sec-Fetch-Site", "same-origin").cookie(agent.accessCookie()))
+			.andExpect(status().isOk());
+		// an admin naming another office's user gets nothing of theirs
+		mvc.perform(get("/analytics").param("agentUserId", agent.id().toString()).cookie(outsider.accessCookie()))
+			.andExpect(jsonPath("$.agents").isEmpty())
+			.andExpect(jsonPath("$.temperatures[0].count").value(0));
+		// and the operator's actions here are not in another office's log
+		var operator = fixtures.user(fixtures.office("Platform2"), Role.SUPER_ADMIN);
+		mvc.perform(post("/platform/offices/" + agent.tenantId() + "/users/" + agent.id() + "/password").with(xsrf())
+			.cookie(operator.accessCookie())).andExpect(status().isOk());
+		mvc.perform(get("/audit").cookie(outsider.accessCookie()))
+			.andExpect(jsonPath("$[*].action", not(hasItem("PASSWORD_RESET"))));
 	}
 
 	private String customer(TestUser user, String name, String temperature, Integer budgetMax, String tags)

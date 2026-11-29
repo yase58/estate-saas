@@ -73,7 +73,7 @@ public class ExportService {
 					String.join(", ", c.tags()), nz(c.source()), nz(c.ownerName()), time(c.lastContactAt()),
 					time(c.createdAt())));
 		}
-		audit(user, "Müşteriler", rows.size(), (temperature == null ? "" : label(temperature.name()))
+		audit(user, "Müşteriler", rows.size(), page.total(), (temperature == null ? "" : label(temperature.name()))
 				+ (tag == null ? "" : " #" + tag));
 		return new Table("Müşteriler", List.of("Ad soyad", "Telefon", "E-posta", "Durum", "Puan", "Bütçe en az",
 				"Bütçe en çok", "Ödeme notu", "İlgilendiği projeler", "Kaynak", "Danışman", "Son görüşme", "Eklenme"),
@@ -83,13 +83,14 @@ public class ExportService {
 	@Transactional
 	public Table inquiries(CurrentUser user, InquiryStatus status) {
 		var rows = new ArrayList<List<String>>();
-		for (var i : inquiries.list(user, null, status).stream().limit(MAX_ROWS).toList()) {
+		var all = inquiries.list(user, null, status);
+		for (var i : all.stream().limit(MAX_ROWS).toList()) {
 			rows.add(List.of(i.customerName(), label(i.dealType().name()), label(i.propertyType().name()),
 					i.locationText(), String.join(", ", i.roomTypes()), range(i.areaMin(), i.areaMax()),
 					money(i.budgetMin()), money(i.budgetMax()), i.mortgage() ? "Evet" : "Hayır",
 					label(i.status().name()), label(i.visibility().name()), nz(i.ownerName()), time(i.createdAt())));
 		}
-		audit(user, "Talepler", rows.size(), status == null ? "" : label(status.name()));
+		audit(user, "Talepler", rows.size(), all.size(), status == null ? "" : label(status.name()));
 		return new Table("Talepler", List.of("Müşteri", "İşlem", "Tür", "Konum", "Oda", "Alan (m²)",
 				"Bütçe en az", "Bütçe en çok", "Kredi", "Durum", "Ortak havuz", "Danışman", "Eklenme"), rows);
 	}
@@ -109,16 +110,17 @@ public class ExportService {
 					nz(l.roomType()), nz(l.floor()), nz(l.contactName()), nz(l.contactPhone()),
 					label(l.visibility().name()), nz(l.ownerName()), time(l.createdAt())));
 		}
-		audit(user, "İlanlar", rows.size(), (status == null ? "" : label(status.name()))
+		audit(user, "İlanlar", rows.size(), page.total(), (status == null ? "" : label(status.name()))
 				+ (dealType == null ? "" : " " + label(dealType.name())));
 		return new Table("İlanlar", List.of("Başlık", "İşlem", "Tür", "Durum", "Konum", "Adres", "Fiyat",
 				"Brüt m²", "Net m²", "Oda", "Kat", "Mal sahibi", "Mal sahibi telefonu", "Ortak havuz", "Danışman",
 				"Eklenme"), rows);
 	}
 
-	private void audit(CurrentUser user, String what, int count, String filter) {
+	private void audit(CurrentUser user, String what, int count, long total, String filter) {
+		String rows = count < total ? "ilk " + count + " / toplam " + total + " satır" : count + " satır";
 		audit.record(user, AuditAction.EXPORT, null, null,
-				what + ": " + count + " satır" + (filter.isBlank() ? "" : " (" + filter.strip() + ")"));
+				what + ": " + rows + (filter.isBlank() ? "" : " (" + filter.strip() + ")"));
 	}
 
 	private static String label(String code) {
