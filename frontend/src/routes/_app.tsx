@@ -2,6 +2,7 @@ import { Link, Outlet, createFileRoute, redirect, useNavigate, useRouterState } 
 import { useQueryClient } from '@tanstack/react-query'
 import {
   Building2Icon,
+  BuildingIcon,
   CalendarCheckIcon,
   ContactIcon,
   FileTextIcon,
@@ -39,10 +40,12 @@ export const Route = createFileRoute('/_app')({
 })
 
 type NavItem = {
-  to: '/customers' | '/note' | '/tasks' | '/matches' | '/listings' | '/inquiries' | '/projects' | '/team' | '/templates'
+  to: '/customers' | '/note' | '/tasks' | '/matches' | '/listings' | '/inquiries' | '/projects' | '/team' | '/templates' | '/platform'
   label: string
   icon: LucideIcon
   adminOnly?: boolean
+  /** platform operator only */
+  operatorOnly?: boolean
   /** shown in the phone tab bar; the rest is in the account menu there */
   tab?: boolean
   /** behind the single "Portföy" tab on phones */
@@ -59,7 +62,12 @@ const NAV: NavItem[] = [
   { to: '/projects', label: 'Projeler', icon: Building2Icon, portfolio: true },
   { to: '/team', label: 'Ekip', icon: UsersIcon, adminOnly: true },
   { to: '/templates', label: 'Şablonlar', icon: FileTextIcon, adminOnly: true },
+  { to: '/platform', label: 'Ofisler', icon: BuildingIcon, operatorOnly: true },
 ]
+
+const allowed = (item: NavItem, role: string) =>
+  (!item.adminOnly || isOfficeAdmin(role as Parameters<typeof isOfficeAdmin>[0])) &&
+  (!item.operatorOnly || role === 'SUPER_ADMIN')
 
 /** One phone tab for listings, inquiries and projects; the pages switch between them with PortfolioTabs. */
 const PORTFOLIO_TAB = { to: '/listings', label: 'Portföy', icon: LayersIcon } as const
@@ -79,7 +87,7 @@ function initials(name: string) {
 function AppLayout() {
   const me = useMe()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const items = NAV.filter((item) => !item.adminOnly || isOfficeAdmin(me.role))
+  const items = NAV.filter((item) => allowed(item, me.role))
 
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
@@ -145,7 +153,7 @@ function UserMenu({ compact = false }: { compact?: boolean }) {
   const me = useMe()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const menuItems = NAV.filter((item) => !item.tab && !item.portfolio && (!item.adminOnly || isOfficeAdmin(me.role)))
+  const menuItems = NAV.filter((item) => !item.tab && !item.portfolio && allowed(item, me.role))
 
   async function logout() {
     await api.POST('/auth/logout')

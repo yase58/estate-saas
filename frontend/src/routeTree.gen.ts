@@ -26,6 +26,8 @@ import { Route as AppInquiriesIndexRouteImport } from './routes/_app/inquiries/i
 import { Route as AppInquiriesNewRouteImport } from './routes/_app/inquiries/new'
 import { Route as AppListingsIndexRouteImport } from './routes/_app/listings/index'
 import { Route as AppListingsNewRouteImport } from './routes/_app/listings/new'
+import { Route as AppPlatformIndexRouteImport } from './routes/_app/platform/index'
+import { Route as AppPlatformOfficeIdRouteImport } from './routes/_app/platform/$officeId'
 import { Route as AppProjectsIndexRouteImport } from './routes/_app/projects/index'
 import { Route as AppProjectsNewRouteImport } from './routes/_app/projects/new'
 import { Route as AppCustomersCustomerIdIndexRouteImport } from './routes/_app/customers/$customerId/index'
@@ -121,6 +123,16 @@ const AppListingsNewRoute = AppListingsNewRouteImport.update({
   path: '/listings/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPlatformIndexRoute = AppPlatformIndexRouteImport.update({
+  id: '/platform/',
+  path: '/platform/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPlatformOfficeIdRoute = AppPlatformOfficeIdRouteImport.update({
+  id: '/platform/$officeId',
+  path: '/platform/$officeId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppProjectsIndexRoute = AppProjectsIndexRouteImport.update({
   id: '/projects/',
   path: '/projects/',
@@ -194,10 +206,12 @@ export interface FileRoutesByFullPath {
   '/customers/whatsapp': typeof AppCustomersWhatsappRoute
   '/inquiries/new': typeof AppInquiriesNewRoute
   '/listings/new': typeof AppListingsNewRoute
+  '/platform/$officeId': typeof AppPlatformOfficeIdRoute
   '/projects/new': typeof AppProjectsNewRoute
   '/customers/': typeof AppCustomersIndexRoute
   '/inquiries/': typeof AppInquiriesIndexRoute
   '/listings/': typeof AppListingsIndexRoute
+  '/platform/': typeof AppPlatformIndexRoute
   '/projects/': typeof AppProjectsIndexRoute
   '/customers/$customerId/edit': typeof AppCustomersCustomerIdEditRoute
   '/inquiries/$inquiryId/edit': typeof AppInquiriesInquiryIdEditRoute
@@ -222,10 +236,12 @@ export interface FileRoutesByTo {
   '/customers/whatsapp': typeof AppCustomersWhatsappRoute
   '/inquiries/new': typeof AppInquiriesNewRoute
   '/listings/new': typeof AppListingsNewRoute
+  '/platform/$officeId': typeof AppPlatformOfficeIdRoute
   '/projects/new': typeof AppProjectsNewRoute
   '/customers': typeof AppCustomersIndexRoute
   '/inquiries': typeof AppInquiriesIndexRoute
   '/listings': typeof AppListingsIndexRoute
+  '/platform': typeof AppPlatformIndexRoute
   '/projects': typeof AppProjectsIndexRoute
   '/customers/$customerId/edit': typeof AppCustomersCustomerIdEditRoute
   '/inquiries/$inquiryId/edit': typeof AppInquiriesInquiryIdEditRoute
@@ -252,10 +268,12 @@ export interface FileRoutesById {
   '/_app/customers/whatsapp': typeof AppCustomersWhatsappRoute
   '/_app/inquiries/new': typeof AppInquiriesNewRoute
   '/_app/listings/new': typeof AppListingsNewRoute
+  '/_app/platform/$officeId': typeof AppPlatformOfficeIdRoute
   '/_app/projects/new': typeof AppProjectsNewRoute
   '/_app/customers/': typeof AppCustomersIndexRoute
   '/_app/inquiries/': typeof AppInquiriesIndexRoute
   '/_app/listings/': typeof AppListingsIndexRoute
+  '/_app/platform/': typeof AppPlatformIndexRoute
   '/_app/projects/': typeof AppProjectsIndexRoute
   '/_app/customers/$customerId/edit': typeof AppCustomersCustomerIdEditRoute
   '/_app/inquiries/$inquiryId/edit': typeof AppInquiriesInquiryIdEditRoute
@@ -282,10 +300,12 @@ export interface FileRouteTypes {
     | '/customers/whatsapp'
     | '/inquiries/new'
     | '/listings/new'
+    | '/platform/$officeId'
     | '/projects/new'
     | '/customers/'
     | '/inquiries/'
     | '/listings/'
+    | '/platform/'
     | '/projects/'
     | '/customers/$customerId/edit'
     | '/inquiries/$inquiryId/edit'
@@ -310,10 +330,12 @@ export interface FileRouteTypes {
     | '/customers/whatsapp'
     | '/inquiries/new'
     | '/listings/new'
+    | '/platform/$officeId'
     | '/projects/new'
     | '/customers'
     | '/inquiries'
     | '/listings'
+    | '/platform'
     | '/projects'
     | '/customers/$customerId/edit'
     | '/inquiries/$inquiryId/edit'
@@ -339,10 +361,12 @@ export interface FileRouteTypes {
     | '/_app/customers/whatsapp'
     | '/_app/inquiries/new'
     | '/_app/listings/new'
+    | '/_app/platform/$officeId'
     | '/_app/projects/new'
     | '/_app/customers/'
     | '/_app/inquiries/'
     | '/_app/listings/'
+    | '/_app/platform/'
     | '/_app/projects/'
     | '/_app/customers/$customerId/edit'
     | '/_app/inquiries/$inquiryId/edit'
@@ -480,6 +504,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppListingsNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/platform/': {
+      id: '/_app/platform/'
+      path: '/platform'
+      fullPath: '/platform/'
+      preLoaderRoute: typeof AppPlatformIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/platform/$officeId': {
+      id: '/_app/platform/$officeId'
+      path: '/platform/$officeId'
+      fullPath: '/platform/$officeId'
+      preLoaderRoute: typeof AppPlatformOfficeIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/projects/': {
       id: '/_app/projects/'
       path: '/projects'
@@ -566,10 +604,12 @@ interface AppRouteChildren {
   AppCustomersWhatsappRoute: typeof AppCustomersWhatsappRoute
   AppInquiriesNewRoute: typeof AppInquiriesNewRoute
   AppListingsNewRoute: typeof AppListingsNewRoute
+  AppPlatformOfficeIdRoute: typeof AppPlatformOfficeIdRoute
   AppProjectsNewRoute: typeof AppProjectsNewRoute
   AppCustomersIndexRoute: typeof AppCustomersIndexRoute
   AppInquiriesIndexRoute: typeof AppInquiriesIndexRoute
   AppListingsIndexRoute: typeof AppListingsIndexRoute
+  AppPlatformIndexRoute: typeof AppPlatformIndexRoute
   AppProjectsIndexRoute: typeof AppProjectsIndexRoute
   AppCustomersCustomerIdEditRoute: typeof AppCustomersCustomerIdEditRoute
   AppInquiriesInquiryIdEditRoute: typeof AppInquiriesInquiryIdEditRoute
@@ -594,10 +634,12 @@ const AppRouteChildren: AppRouteChildren = {
   AppCustomersWhatsappRoute: AppCustomersWhatsappRoute,
   AppInquiriesNewRoute: AppInquiriesNewRoute,
   AppListingsNewRoute: AppListingsNewRoute,
+  AppPlatformOfficeIdRoute: AppPlatformOfficeIdRoute,
   AppProjectsNewRoute: AppProjectsNewRoute,
   AppCustomersIndexRoute: AppCustomersIndexRoute,
   AppInquiriesIndexRoute: AppInquiriesIndexRoute,
   AppListingsIndexRoute: AppListingsIndexRoute,
+  AppPlatformIndexRoute: AppPlatformIndexRoute,
   AppProjectsIndexRoute: AppProjectsIndexRoute,
   AppCustomersCustomerIdEditRoute: AppCustomersCustomerIdEditRoute,
   AppInquiriesInquiryIdEditRoute: AppInquiriesInquiryIdEditRoute,

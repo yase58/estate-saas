@@ -24,7 +24,7 @@ import tr.com.yavuzduran.user.dto.UserResponse;
 /** Office user management; only the office admin may use it (no public sign-up, ADR-0006). */
 @RestController
 @RequestMapping("/users")
-@PreAuthorize("hasRole('TENANT_ADMIN')")
+@PreAuthorize("hasAnyRole('TENANT_ADMIN', 'SUPER_ADMIN')")
 class UserController {
 
 	private final UserService users;

@@ -19,6 +19,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
+import { officeUsageQuery, planLabel } from '@/features/platform/api'
+import { UsageMeters } from '@/features/platform/usage-meters'
 
 export const Route = createFileRoute('/_app/team')({
   beforeLoad: ({ context }) => {
@@ -49,6 +51,7 @@ function TeamPage() {
 
   return (
     <Page title="Ekip" action={<AddMemberDialog />}>
+      <OfficeUsage />
       {isPending ? (
         <Skeleton className="h-40" />
       ) : (
@@ -99,5 +102,20 @@ function TeamPage() {
       )}
       <ResetPasswordDialog member={resetFor} onClose={() => setResetFor(null)} />
     </Page>
+  )
+}
+
+/** Plan limits of the office, so the admin sees why adding a member or uploading may be refused. */
+function OfficeUsage() {
+  const { data } = useQuery(officeUsageQuery)
+  if (!data) return null
+  return (
+    <section className="flex flex-col gap-3 rounded-xl border bg-card p-4" aria-label="Paket kullanımı">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-semibold">Paket kullanımı</h2>
+        <Badge variant="secondary">{planLabel[data.plan as keyof typeof planLabel]}</Badge>
+      </div>
+      <UsageMeters office={data} />
+    </section>
   )
 }
