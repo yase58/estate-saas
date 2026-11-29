@@ -125,8 +125,51 @@ class WhatsAppImportTest {
 			.param("transcribeVoice", "false")
 			.with(xsrf())
 			.cookie(agent.accessCookie()))
-			.andExpect(jsonPath("$.imported").value(2))
-			.andExpect(jsonPath("$.alreadyThere").value(2));
+			// the voice message is the same message whether it comes from the .zip or the .txt
+			.andExpect(jsonPath("$.imported").value(1))
+			.andExpect(jsonPath("$.alreadyThere").value(3));
+	}
+
+	@Test
+	void repeatedMessagesInOneMinuteAreKeptAndStillImportOnce() throws Exception {
+		String chat = """
+				12.03.2026 09:16 - Ali Veli: Tamam
+				12.03.2026 09:16 - Ali Veli: Tamam
+				""";
+		for (int expected : new int[] { 2, 0 }) {
+			mvc.perform(multipart("/imports/whatsapp").file(txt("_chat.txt", chat))
+				.param("customerId", customer)
+				.with(xsrf())
+				.cookie(agent.accessCookie()))
+				.andExpect(jsonPath("$.imported").value(expected));
+		}
+		mvc.perform(get("/customers/" + customer + "/interactions").cookie(agent.accessCookie()))
+			.andExpect(jsonPath("$[*].body", contains("Tamam", "Tamam")));
+	}
+
+	@Test
+	void anUnreadableVoiceMessageCanBeTypedByHand() throws Exception {
+		FakeSpeechToText.failing = true;
+		byte[] zip = zip("_chat.txt", "13.03.2026 18:02 - Ali Veli: PTT-20260313-WA0001.opus (dosya ekli)\n",
+				"PTT-20260313-WA0001.opus", "FAIL");
+		mvc.perform(multipart("/imports/whatsapp").file(new MockMultipartFile("file", "sohbet.zip", "application/zip", zip))
+			.param("customerId", customer)
+			.with(xsrf())
+			.cookie(agent.accessCookie())).andExpect(status().isOk());
+		awaitTranscript();
+		String id = JsonPath.read(mvc.perform(get("/customers/" + customer + "/interactions").cookie(agent.accessCookie()))
+			.andReturn().getResponse().getContentAsString(), "$[0].id");
+		mvc.perform(put("/customers/" + customer + "/interactions/" + id).with(xsrf())
+			.cookie(agent.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"body\":\"Fiyatı sordu\"}"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.body").value("Fiyatı sordu"));
+		// once written it is a message like the others
+		mvc.perform(put("/customers/" + customer + "/interactions/" + id).with(xsrf())
+			.cookie(agent.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"body\":\"başka\"}")).andExpect(status().isBadRequest());
 	}
 
 	@Test

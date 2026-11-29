@@ -5,7 +5,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -49,7 +48,7 @@ public class WhatsAppImportService {
 	}
 
 	public WhatsAppPreviewResponse preview(CurrentUser user, String fileName, byte[] content) {
-		var chat = WhatsAppChatParser.parse(fileName, content, properties.timezone());
+		var chat = WhatsAppChatParser.parse(fileName, content, properties.timezone(), false);
 		if (chat.messages().isEmpty()) {
 			throw new BadRequestException("Dosyada WhatsApp mesajı bulunamadı");
 		}
@@ -95,24 +94,36 @@ public class WhatsAppImportService {
 
 	public WhatsAppImportResponse importChat(CurrentUser user, UUID customerId, String fileName, byte[] content,
 			boolean transcribeVoice) {
-		var chat = WhatsAppChatParser.parse(fileName, content, properties.timezone());
+		var chat = WhatsAppChatParser.parse(fileName, content, properties.timezone(), transcribeVoice);
 		if (chat.messages().isEmpty()) {
 			throw new BadRequestException("Dosyada WhatsApp mesajı bulunamadı");
 		}
-		Function<WhatsAppChatParser.Message, ExternalMessage> toExternal = m -> {
-			if (m.attachment() == null) {
-				return new ExternalMessage(m.occurredAt(), m.sender(), m.text(), null, null);
-			}
-			byte[] audio = WhatsAppChatParser.isAudio(m.attachment()) ? chat.audio().get(m.attachment()) : null;
-			if (audio != null && transcribeVoice) {
-				return new ExternalMessage(m.occurredAt(), m.sender(), null, m.attachment(), audio);
-			}
-			String label = WhatsAppChatParser.isAudio(m.attachment()) ? "[Sesli mesaj]" : "[Ek: " + m.attachment() + "]";
-			return new ExternalMessage(m.occurredAt(), m.sender(), label, m.attachment(), null);
-		};
-		var result = voiceNotes.importChat(user, customerId, InteractionSource.WHATSAPP,
-				chat.messages().stream().map(toExternal).toList(), "WhatsApp içe aktarımı");
+		// Android exports have minute precision: two identical "Tamam"s in one minute are two messages. The n-th
+		// occurrence in the file is part of the identity, so they stay apart and a re-import still matches.
+		var occurrences = new java.util.HashMap<String, Integer>();
+		var external = new ArrayList<ExternalMessage>();
+		for (var m : chat.messages()) {
+			String original = m.occurredAt().getEpochSecond() + "|" + m.sender() + "|"
+					+ (m.text() == null ? "" : m.text().strip()) + "|" + (m.attachment() == null ? "" : m.attachment());
+			String identity = original + "|" + occurrences.merge(original, 1, Integer::sum);
+			external.add(toExternal(m, chat, transcribeVoice, identity));
+		}
+		var result = voiceNotes.importChat(user, customerId, InteractionSource.WHATSAPP, external,
+				"WhatsApp içe aktarımı");
 		return new WhatsAppImportResponse(result.imported(), result.alreadyThere(), result.voiceMessages());
+	}
+
+	private static ExternalMessage toExternal(WhatsAppChatParser.Message m, WhatsAppChatParser.Chat chat,
+			boolean transcribeVoice, String identity) {
+		if (m.attachment() == null) {
+			return new ExternalMessage(m.occurredAt(), m.sender(), m.text(), null, null, identity);
+		}
+		byte[] audio = WhatsAppChatParser.isAudio(m.attachment()) ? chat.audio().get(m.attachment()) : null;
+		if (audio != null && transcribeVoice) {
+			return new ExternalMessage(m.occurredAt(), m.sender(), null, m.attachment(), audio, identity);
+		}
+		String label = WhatsAppChatParser.isAudio(m.attachment()) ? "[Sesli mesaj]" : "[Ek: " + m.attachment() + "]";
+		return new ExternalMessage(m.occurredAt(), m.sender(), label, m.attachment(), null, identity);
 	}
 
 	private String phone(String sender) {

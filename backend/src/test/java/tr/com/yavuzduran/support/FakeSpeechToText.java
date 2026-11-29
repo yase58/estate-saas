@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import tr.com.yavuzduran.stt.SpeechToText;
+import tr.com.yavuzduran.stt.Transcript;
 import tr.com.yavuzduran.stt.TranscriptionException;
 
 /**
@@ -17,13 +18,14 @@ public class FakeSpeechToText implements SpeechToText {
 	public static volatile boolean failing = true;
 
 	@Override
-	public String transcribe(Path audio, String contentType) {
+	public Transcript transcribe(Path audio, String contentType) {
 		try {
 			String content = Files.readString(audio);
 			if (content.startsWith("FAIL") && failing) {
 				throw new TranscriptionException("whisper exited with 1: simulated failure");
 			}
-			return content.replaceFirst("^FAIL", "").strip();
+			// every fake recording counts as one minute against the quota
+			return new Transcript(content.replaceFirst("^FAIL", "").strip(), 60);
 		}
 		catch (IOException ex) {
 			throw new UncheckedIOException(ex);

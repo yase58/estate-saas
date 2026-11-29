@@ -14,6 +14,22 @@ public class Tenant extends BaseEntity {
 	@Column(nullable = false)
 	private String name;
 
+	@Column(nullable = false)
+	private boolean active = true;
+
+	@Column(nullable = false)
+	private String plan = "STANDARD";
+
+	/** Quotas; null means unlimited. */
+	@Column(name = "max_users")
+	private Integer maxUsers;
+
+	@Column(name = "max_storage_mb")
+	private Integer maxStorageMb;
+
+	@Column(name = "max_stt_minutes")
+	private Integer maxSttMinutes;
+
 	protected Tenant() {
 	}
 
@@ -28,6 +44,37 @@ public class Tenant extends BaseEntity {
 
 	public void rename(String name) {
 		this.name = name;
+	}
+
+	public boolean isActive() {
+		return active;
+	}
+
+	public String getPlan() {
+		return plan;
+	}
+
+	public Integer getMaxUsers() {
+		return maxUsers;
+	}
+
+	public Integer getMaxStorageMb() {
+		return maxStorageMb;
+	}
+
+	public Integer getMaxSttMinutes() {
+		return maxSttMinutes;
+	}
+
+	/** Platform settings, changed by the platform operator only. */
+	public void configure(String name, boolean active, String plan, Integer maxUsers, Integer maxStorageMb,
+			Integer maxSttMinutes) {
+		this.name = name;
+		this.active = active;
+		this.plan = plan;
+		this.maxUsers = maxUsers;
+		this.maxStorageMb = maxStorageMb;
+		this.maxSttMinutes = maxSttMinutes;
 	}
 
 }

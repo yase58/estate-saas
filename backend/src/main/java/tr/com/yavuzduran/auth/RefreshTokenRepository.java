@@ -18,4 +18,9 @@ interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID> {
 	@Query("update RefreshToken t set t.revokedAt = :now where t.id = :id and t.revokedAt is null")
 	int revokeIfActive(UUID id, Instant now);
 
+	/** Every session of the current office (RLS scopes the update to it). */
+	@Modifying
+	@Query("update RefreshToken t set t.revokedAt = :now where t.revokedAt is null")
+	int revokeAll(Instant now);
+
 }

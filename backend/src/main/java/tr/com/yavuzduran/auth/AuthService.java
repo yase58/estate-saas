@@ -86,12 +86,21 @@ public class AuthService {
 				refreshTokens.revokeAllOfUser(stored.getUserId(), now);
 				return Optional.<IssuedTokens>empty();
 			}
+			if (!tenants.current().isActive()) {
+				return Optional.<IssuedTokens>empty();
+			}
 			var user = users.findForAuth(stored.getUserId()).filter(User::isActive);
 			if (user.isEmpty()) {
 				return Optional.<IssuedTokens>empty();
 			}
 			return Optional.of(issue(user.get()));
 		}));
+	}
+
+	/** Ends every session of the current office (deactivated by the platform operator). */
+	@org.springframework.transaction.annotation.Transactional
+	public void revokeAllSessionsOfCurrentOffice() {
+		refreshTokens.revokeAll(Instant.now());
 	}
 
 	/** Ends all sessions of a user whose password, role or active flag changed. */

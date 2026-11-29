@@ -47,7 +47,7 @@ class WhisperCliSpeechToText implements SpeechToText {
 			"audio/mpeg", "mp3", "audio/wav", "wav", "audio/x-wav", "wav");
 
 	@Override
-	public String transcribe(Path audio, String contentType) {
+	public Transcript transcribe(Path audio, String contentType) {
 		String demuxer = DEMUXERS.get(contentType);
 		if (demuxer == null) {
 			throw new TranscriptionException("Unsupported audio type " + contentType);
@@ -65,7 +65,9 @@ class WhisperCliSpeechToText implements SpeechToText {
 				run(List.of(settings.whisperBinary(), "-m", model.toString(), "-l", settings.language(), "-t",
 						String.valueOf(settings.threads()), "-nt", "-np", "-otxt", "-of",
 						work.resolve("out").toString(), "-f", wav.toString()), work, "whisper");
-				return clean(Files.readString(work.resolve("out.txt"), StandardCharsets.UTF_8));
+				// 16 kHz mono 16-bit PCM: 32000 bytes per second after the 44-byte header
+				long seconds = Math.max(1, (Files.size(wav) - 44 + 31_999) / 32_000);
+				return new Transcript(clean(Files.readString(work.resolve("out.txt"), StandardCharsets.UTF_8)), seconds);
 			}
 			finally {
 				slots.release();

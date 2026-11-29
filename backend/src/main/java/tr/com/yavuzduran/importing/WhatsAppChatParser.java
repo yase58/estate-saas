@@ -28,7 +28,7 @@ import tr.com.yavuzduran.common.BadRequestException;
  */
 final class WhatsAppChatParser {
 
-	static final long MAX_UNZIPPED = 200L * 1024 * 1024;
+	static final long MAX_UNZIPPED = 100L * 1024 * 1024;
 
 	static final int MAX_MESSAGES = 50_000;
 
@@ -60,45 +60,85 @@ final class WhatsAppChatParser {
 
 	}
 
+	/** Chat text limit; a long WhatsApp history is a few MB. */
+	static final int MAX_TEXT = 16 * 1024 * 1024;
+
+	/** Per voice message; WhatsApp voice notes are small, a long one is a few MB. */
+	static final int MAX_AUDIO = 16 * 1024 * 1024;
+
+	static final int MAX_ENTRIES = 5_000;
+
+	/** Voice messages stored (and transcribed) per import; the rest stay as "[Sesli mesaj]". */
+	static final int MAX_VOICE = 500;
+
 	static Chat parse(String fileName, byte[] content, ZoneId zone) {
+		return parse(fileName, content, zone, true);
+	}
+
+	/** @param withAudio false reads only the text (preview): audio entries are skipped without keeping their bytes */
+	static Chat parse(String fileName, byte[] content, ZoneId zone, boolean withAudio) {
 		String name = fileName == null ? "" : fileName;
 		if (name.toLowerCase(Locale.ROOT).endsWith(".zip")) {
-			return zip(name, content, zone);
+			return zip(name, content, zone, withAudio);
+		}
+		if (content.length > MAX_TEXT) {
+			throw new BadRequestException("Sohbet metni çok büyük");
 		}
 		return new Chat(title(name), messages(new String(content, StandardCharsets.UTF_8), zone), Map.of());
 	}
 
-	private static Chat zip(String name, byte[] content, ZoneId zone) {
+	private static Chat zip(String name, byte[] content, ZoneId zone, boolean withAudio) {
 		String text = null;
 		String textName = name;
 		Map<String, byte[]> audio = new HashMap<>();
 		long total = 0;
+		int entries = 0;
+		byte[] skipBuffer = new byte[64 * 1024];
 		try (var zip = new ZipInputStream(new ByteArrayInputStream(content))) {
 			ZipEntry entry;
 			while ((entry = zip.getNextEntry()) != null) {
+				if (++entries > MAX_ENTRIES) {
+					throw new BadRequestException("Sohbet arşivinde çok fazla dosya var");
+				}
 				if (entry.isDirectory()) {
 					continue;
 				}
 				String entryName = entry.getName().substring(entry.getName().lastIndexOf('/') + 1);
 				String lower = entryName.toLowerCase(Locale.ROOT);
 				String ext = lower.contains(".") ? lower.substring(lower.lastIndexOf('.') + 1) : "";
+				byte[] data = null;
 				if (ext.equals("txt") && text == null) {
-					byte[] data = zip.readNBytes((int) Math.min(MAX_UNZIPPED - total, 64L * 1024 * 1024) + 1);
-					total += data.length;
+					data = zip.readNBytes(MAX_TEXT + 1);
+					if (data.length > MAX_TEXT) {
+						throw new BadRequestException("Sohbet metni çok büyük");
+					}
 					text = new String(data, StandardCharsets.UTF_8);
 					textName = entryName;
 				}
-				else if (AUDIO.contains(ext)) {
-					byte[] data = zip.readNBytes((int) Math.min(MAX_UNZIPPED - total, 25L * 1024 * 1024) + 1);
+				else if (withAudio && AUDIO.contains(ext) && audio.size() < MAX_VOICE) {
+					data = zip.readNBytes(MAX_AUDIO + 1);
+					// an oversized recording is left out (shown as a voice message label), never stored cut off
+					if (data.length > 0 && data.length <= MAX_AUDIO) {
+						audio.put(entryName, data);
+					}
+				}
+				if (data != null) {
 					total += data.length;
-					audio.put(entryName, data);
+				}
+				// everything else (photos, videos) is still inflated to reach the next entry: count it too
+				int read;
+				while ((read = zip.read(skipBuffer)) > 0) {
+					total += read;
+					if (total > MAX_UNZIPPED) {
+						break;
+					}
 				}
 				if (total > MAX_UNZIPPED) {
 					throw new BadRequestException("Sohbet arşivi çok büyük");
 				}
 			}
 		}
-		catch (IOException ex) {
+		catch (IOException | IllegalArgumentException ex) {
 			throw new BadRequestException("Sohbet arşivi okunamadı");
 		}
 		if (text == null) {

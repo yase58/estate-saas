@@ -292,6 +292,14 @@ public class CustomerService {
 				: new PhoneCheckResponse(phone, true, null, null, owner);
 	}
 
+	/** Locks a customer the caller may see (row lock until commit), for writers that must not interleave. */
+	@Transactional
+	public void lockVisible(CurrentUser user, UUID id) {
+		customers.findLockedById(id)
+			.filter(c -> user.isOfficeAdmin() || c.getOwnerUserId().equals(user.userId()))
+			.orElseThrow(() -> new NotFoundException("Müşteri bulunamadı"));
+	}
+
 	private Customer visible(CurrentUser user, UUID id) {
 		return customers.findById(id)
 			.filter(c -> user.isOfficeAdmin() || c.getOwnerUserId().equals(user.userId()))

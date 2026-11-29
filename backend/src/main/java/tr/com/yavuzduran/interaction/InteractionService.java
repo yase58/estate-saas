@@ -38,8 +38,11 @@ public class InteractionService {
 
 	private final DescriptionBlocks blocks;
 
+	private final VoiceNoteService voiceNotes;
+
 	InteractionService(InteractionRepository interactions, CustomerService customers, UserService users,
-			DescriptionBlocks blocks) {
+			DescriptionBlocks blocks, @org.springframework.context.annotation.Lazy VoiceNoteService voiceNotes) {
+		this.voiceNotes = voiceNotes;
 		this.interactions = interactions;
 		this.customers = customers;
 		this.users = users;
@@ -89,7 +92,10 @@ public class InteractionService {
 		if (!user.isOfficeAdmin() && !interaction.getAuthorUserId().equals(user.userId())) {
 			throw new NotFoundException("Kayıt bulunamadı");
 		}
-		if (IMMUTABLE.contains(interaction.getSource())) {
+		// an imported voice message speech-to-text could not read may be typed in by hand; message text never changes
+		boolean unreadVoice = interaction.getTranscriptStatus() == TranscriptStatus.FAILED
+				&& interaction.getBody().isBlank();
+		if (IMMUTABLE.contains(interaction.getSource()) && !unreadVoice) {
 			throw new BadRequestException("İçe aktarılan mesajlar düzeltilemez");
 		}
 		if (interaction.getTranscriptStatus() == TranscriptStatus.PENDING) {
@@ -122,6 +128,8 @@ public class InteractionService {
 	/** History of a merged duplicate moves to the kept customer (#12). */
 	@org.springframework.context.event.EventListener
 	void onCustomerMerging(tr.com.yavuzduran.customer.CustomerMerging event) {
+		voiceNotes.deleteFilesAfterCommit(
+				interactions.findAudioPathsOfImportedAlsoIn(event.fromCustomerId(), event.intoCustomerId()));
 		interactions.deleteImportedAlsoIn(event.fromCustomerId(), event.intoCustomerId());
 		interactions.moveToCustomer(event.fromCustomerId(), event.intoCustomerId());
 	}

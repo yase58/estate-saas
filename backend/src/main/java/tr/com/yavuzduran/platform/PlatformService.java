@@ -1,0 +1,153 @@
+package tr.com.yavuzduran.platform;
+
+import java.security.SecureRandom;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import tr.com.yavuzduran.auth.AuthService;
+import tr.com.yavuzduran.auth.CurrentUser;
+import tr.com.yavuzduran.common.BadRequestException;
+import tr.com.yavuzduran.common.NotFoundException;
+import tr.com.yavuzduran.platform.dto.CreateOfficeRequest;
+import tr.com.yavuzduran.platform.dto.InviteRequest;
+import tr.com.yavuzduran.platform.dto.InvitedUserResponse;
+import tr.com.yavuzduran.platform.dto.OfficeRequest;
+import tr.com.yavuzduran.platform.dto.OfficeResponse;
+import tr.com.yavuzduran.storage.FileStorage;
+import tr.com.yavuzduran.tenant.TenantContext;
+import tr.com.yavuzduran.tenant.TenantService;
+import tr.com.yavuzduran.user.Role;
+import tr.com.yavuzduran.user.UserService;
+import tr.com.yavuzduran.user.dto.UserResponse;
+
+/**
+ * The platform operator's office administration (#15). Lists offices through a SECURITY DEFINER function that
+ * returns settings and counts only; everything else runs inside the target office's tenant context and touches
+ * only the office row and its user accounts, never customers, notes or files.
+ */
+@Service
+class PlatformService {
+
+	private static final SecureRandom RANDOM = new SecureRandom();
+
+	private static final String PASSWORD_CHARS = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+	private final JdbcTemplate jdbc;
+
+	private final TenantService tenants;
+
+	private final UserService users;
+
+	private final AuthService auth;
+
+	private final FileStorage storage;
+
+	private final TransactionTemplate tx;
+
+	PlatformService(JdbcTemplate jdbc, TenantService tenants, UserService users, AuthService auth, FileStorage storage,
+			TransactionTemplate tx) {
+		this.jdbc = jdbc;
+		this.tenants = tenants;
+		this.users = users;
+		this.auth = auth;
+		this.storage = storage;
+		this.tx = tx;
+	}
+
+	List<OfficeResponse> offices() {
+		return query("select * from platform_tenants()");
+	}
+
+	private OfficeResponse office(UUID id) {
+		return query("select * from platform_tenants() where id = ?", id).stream()
+			.findFirst()
+			.orElseThrow(() -> new NotFoundException("Ofis bulunamadı"));
+	}
+
+	private List<OfficeResponse> query(String sql, Object... args) {
+		return jdbc.query(sql, (rs, i) -> {
+			UUID id = rs.getObject("id", UUID.class);
+			return new OfficeResponse(id, rs.getString("name"), rs.getBoolean("active"), rs.getString("plan"),
+					(Integer) rs.getObject("max_users"), (Integer) rs.getObject("max_storage_mb"),
+					(Integer) rs.getObject("max_stt_minutes"), rs.getTimestamp("created_at").toInstant(),
+					rs.getLong("active_users"), (rs.getLong("stt_seconds_this_month") + 59) / 60,
+					(storage.usedBytes(id) + 1024 * 1024 - 1) / (1024 * 1024));
+		}, args);
+	}
+
+	/** The caller's own office (the definer function lists all; this filters to one id). */
+	OfficeResponse ownOffice(UUID tenantId) {
+		return office(tenantId);
+	}
+
+	InvitedUserResponse create(CreateOfficeRequest request) {
+		UUID id = TenantService.newTenantId();
+		String password = temporaryPassword();
+		var admin = TenantContext.call(id, () -> tx.execute(s -> {
+			OfficeRequest o = request.office();
+			tenants.create(id, o.name().strip())
+				.configure(o.name().strip(), o.active(), o.plan(), o.maxUsers(), o.maxStorageMb(), o.maxSttMinutes());
+			return UserResponse.of(users.create(request.adminEmail(), request.adminName().strip(), Role.TENANT_ADMIN,
+					password));
+		}));
+		return new InvitedUserResponse(admin, password);
+	}
+
+	OfficeResponse update(CurrentUser operator, UUID id, OfficeRequest o) {
+		if (id.equals(operator.tenantId()) && !o.active()) {
+			throw new BadRequestException("Platform yöneticisinin kendi ofisi kapatılamaz");
+		}
+		TenantContext.run(id, () -> tx.executeWithoutResult(s -> {
+			var tenant = tenants.current();
+			boolean deactivated = tenant.isActive() && !o.active();
+			tenant.configure(o.name().strip(), o.active(), o.plan(), o.maxUsers(), o.maxStorageMb(), o.maxSttMinutes());
+			if (deactivated) {
+				// logged-in users are out at their next token refresh at the latest
+				auth.revokeAllSessionsOfCurrentOffice();
+			}
+		}));
+		return office(id);
+	}
+
+	List<UserResponse> users(UUID officeId) {
+		return TenantContext.call(officeId, () -> tx.execute(s -> {
+			tenants.current();
+			return users.list().stream().map(UserResponse::of).toList();
+		}));
+	}
+
+	InvitedUserResponse invite(UUID officeId, InviteRequest request) {
+		String password = temporaryPassword();
+		var user = TenantContext.call(officeId, () -> tx.execute(s -> {
+			tenants.current();
+			return UserResponse.of(users.create(request.email(), request.fullName().strip(), request.role(), password));
+		}));
+		return new InvitedUserResponse(user, password);
+	}
+
+	UserResponse updateUser(UUID officeId, UUID userId, String fullName, Role role, boolean active) {
+		return TenantContext.call(officeId,
+				() -> tx.execute(s -> UserResponse.of(users.update(userId, fullName.strip(), role, active))));
+	}
+
+	InvitedUserResponse resetPassword(UUID officeId, UUID userId) {
+		String password = temporaryPassword();
+		return TenantContext.call(officeId, () -> tx.execute(s -> {
+			users.resetPassword(userId, password);
+			return new InvitedUserResponse(UserResponse.of(users.get(userId)), password);
+		}));
+	}
+
+	private static String temporaryPassword() {
+		var sb = new StringBuilder();
+		for (int i = 0; i < 12; i++) {
+			sb.append(PASSWORD_CHARS.charAt(RANDOM.nextInt(PASSWORD_CHARS.length())));
+		}
+		return sb.toString();
+	}
+
+}

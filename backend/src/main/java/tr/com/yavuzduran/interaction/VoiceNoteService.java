@@ -19,7 +19,7 @@ import tr.com.yavuzduran.common.NotFoundException;
 import tr.com.yavuzduran.customer.CustomerService;
 import tr.com.yavuzduran.storage.FileStorage;
 import tr.com.yavuzduran.stt.AudioTypes;
-import tr.com.yavuzduran.stt.SpeechToText;
+import tr.com.yavuzduran.stt.MeteredTranscriber;
 import tr.com.yavuzduran.tenant.TenantJobs;
 
 /**
@@ -37,7 +37,7 @@ public class VoiceNoteService {
 
 	private final FileStorage storage;
 
-	private final SpeechToText speechToText;
+	private final MeteredTranscriber transcriber;
 
 	private final TenantJobs jobs;
 
@@ -46,11 +46,11 @@ public class VoiceNoteService {
 	private final TransactionTemplate tx;
 
 	VoiceNoteService(InteractionRepository interactions, CustomerService customers, FileStorage storage,
-			SpeechToText speechToText, TenantJobs jobs, DescriptionBlocks blocks, TransactionTemplate tx) {
+			MeteredTranscriber transcriber, TenantJobs jobs, DescriptionBlocks blocks, TransactionTemplate tx) {
 		this.interactions = interactions;
 		this.customers = customers;
 		this.storage = storage;
-		this.speechToText = speechToText;
+		this.transcriber = transcriber;
 		this.jobs = jobs;
 		this.blocks = blocks;
 		this.tx = tx;
@@ -110,7 +110,7 @@ public class VoiceNoteService {
 		Path file = storage.resolve(note.getAudioPath());
 		String text;
 		try {
-			text = speechToText.transcribe(file, note.getAudioContentType());
+			text = transcriber.transcribe(file, note.getAudioContentType());
 		}
 		catch (RuntimeException ex) {
 			// details only in the log; users see a generic reason (tool output may contain paths)
@@ -136,7 +136,8 @@ public class VoiceNoteService {
 	public ExternalImportResult importChat(CurrentUser user, UUID customerId, InteractionSource source,
 			List<ExternalMessage> messages, String summaryLabel) {
 		return tx.execute(s -> {
-			customers.get(user, customerId);
+			// locked: a second import of the same chat (or a merge) waits instead of failing on the unique key
+			customers.lockVisible(user, customerId);
 			var seen = new java.util.HashSet<>(interactions.findExternalKeys(customerId));
 			int imported = 0;
 			int already = 0;
@@ -184,9 +185,7 @@ public class VoiceNoteService {
 	private static String key(ExternalMessage m) {
 		try {
 			var digest = java.security.MessageDigest.getInstance("SHA-256");
-			String content = m.occurredAt().getEpochSecond() + "|" + m.sender() + "|"
-					+ (m.text() == null ? "" : m.text().strip()) + "|"
-					+ (m.audioFileName() == null ? "" : m.audioFileName());
+			String content = m.identity();
 			return java.util.HexFormat.of().formatHex(digest.digest(content.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
 		}
 		catch (java.security.NoSuchAlgorithmException ex) {
@@ -200,6 +199,25 @@ public class VoiceNoteService {
 			.filter(i -> i.getCustomerId().equals(customerId)
 					&& (i.getSource() == InteractionSource.VOICE || i.getTranscriptStatus() != null))
 			.orElseThrow(() -> new NotFoundException("Kayıt bulunamadı"));
+	}
+
+	/** A deleted customer's history goes with it (FK cascade); its recordings must go too, after commit. */
+	@org.springframework.context.event.EventListener
+	void onCustomerDeleting(tr.com.yavuzduran.customer.CustomerDeleting event) {
+		deleteFilesAfterCommit(interactions.findAudioPaths(event.customerId()));
+	}
+
+	/** Recordings of rows about to be deleted in this transaction. */
+	void deleteFilesAfterCommit(List<String> paths) {
+		if (paths.isEmpty()) {
+			return;
+		}
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override
+			public void afterCommit() {
+				paths.forEach(storage::delete);
+			}
+		});
 	}
 
 	private void enqueueAfterCommit(UUID interactionId) {

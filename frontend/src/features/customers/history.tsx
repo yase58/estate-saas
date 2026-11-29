@@ -147,7 +147,8 @@ function AddNote({ customerId }: { customerId: string }) {
 function HistoryEntry({ customerId, entry }: { customerId: string; entry: Interaction }) {
   const me = useMe()
   const imported = entry.source === 'WHATSAPP' || entry.source === 'IMPORT'
-  const canEdit = !imported && (isOfficeAdmin(me.role) || entry.authorUserId === me.id)
+  const mine = isOfficeAdmin(me.role) || entry.authorUserId === me.id
+  const canEdit = !imported && mine
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState(entry.body)
   const [saving, setSaving] = useState(false)
@@ -214,18 +215,24 @@ function HistoryEntry({ customerId, entry }: { customerId: string; entry: Intera
           <Spinner data-icon="inline-start" />
           Yazıya çevriliyor
         </Badge>
-      ) : failed ? (
+      ) : failed && !editing ? (
         <Alert variant="destructive">
           <AlertTitle>Yazıya çevrilemedi</AlertTitle>
           <AlertDescription>Kayıt duruyor; tekrar deneyebilirsiniz.</AlertDescription>
-          {entry.hasAudio && (
-            <AlertAction>
+          <AlertAction className="flex flex-col gap-2">
+            {entry.hasAudio && (
               <Button size="sm" variant="outline" onClick={() => void retry()}>
                 <RotateCcwIcon data-icon="inline-start" />
                 Tekrar dene
               </Button>
-            </AlertAction>
-          )}
+            )}
+            {mine && (
+              <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
+                <PencilIcon data-icon="inline-start" />
+                Kendim yazayım
+              </Button>
+            )}
+          </AlertAction>
         </Alert>
       ) : editing ? (
         <Field>

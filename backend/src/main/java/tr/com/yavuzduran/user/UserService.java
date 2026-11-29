@@ -27,8 +27,12 @@ public class UserService {
 
 	private final ApplicationEventPublisher events;
 
-	UserService(UserRepository users, PasswordEncoder passwordEncoder, ApplicationEventPublisher events) {
+	private final tr.com.yavuzduran.tenant.TenantService tenants;
+
+	UserService(UserRepository users, PasswordEncoder passwordEncoder, ApplicationEventPublisher events,
+			tr.com.yavuzduran.tenant.TenantService tenants) {
 		this.users = users;
+		this.tenants = tenants;
 		this.passwordEncoder = passwordEncoder;
 		this.events = events;
 	}
@@ -55,11 +59,18 @@ public class UserService {
 		return find(id).orElseThrow(() -> new NotFoundException("Kullanıcı bulunamadı"));
 	}
 
+	/** The platform operator account (start-up only); never visible to the office it lives in. */
+	@Transactional
+	public User createPlatformAdmin(String email, String fullName, String rawPassword) {
+		return users.saveAndFlush(new User(email, passwordEncoder.encode(rawPassword), fullName, Role.SUPER_ADMIN));
+	}
+
 	@Transactional
 	public User create(String email, String fullName, Role role, String rawPassword) {
 		if (role == Role.SUPER_ADMIN) {
 			throw new BadRequestException("Bu rol ofis içinden atanamaz");
 		}
+		checkUserQuota();
 		try {
 			return users.saveAndFlush(new User(email, passwordEncoder.encode(rawPassword), fullName, role));
 		}
@@ -78,6 +89,9 @@ public class UserService {
 				&& (role != Role.TENANT_ADMIN || !active);
 		if (losesAdmin && users.countByRoleAndActiveTrue(Role.TENANT_ADMIN) <= 1) {
 			throw new BadRequestException("Ofiste en az bir aktif ofis yöneticisi kalmalı");
+		}
+		if (active && !user.isActive()) {
+			checkUserQuota();
 		}
 		boolean accessChanged = user.getRole() != role || user.isActive() != active;
 		user.update(fullName, role, active);
@@ -99,6 +113,14 @@ public class UserService {
 
 	public boolean passwordMatches(String rawPassword, String hash) {
 		return passwordEncoder.matches(rawPassword, hash);
+	}
+
+	/** Plan limit on active users (#15); the platform operator does not count. */
+	private void checkUserQuota() {
+		Integer max = tenants.current().getMaxUsers();
+		if (max != null && users.countByActiveTrueAndRoleNot(Role.SUPER_ADMIN) >= max) {
+			throw new BadRequestException("Paketinizdeki kullanıcı sayısı doldu (en fazla " + max + ")");
+		}
 	}
 
 }

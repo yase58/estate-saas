@@ -26,6 +26,15 @@ public class TenantService {
 		return Boolean.TRUE.equals(jdbc.queryForObject("select app_has_any_tenant()", Boolean.class));
 	}
 
+	public boolean platformAdminExists() {
+		return Boolean.TRUE.equals(jdbc.queryForObject("select app_has_platform_admin()", Boolean.class));
+	}
+
+	/** The first office, home of the platform operator; null when there is none. */
+	public UUID foundingTenant() {
+		return jdbc.queryForObject("select app_founding_tenant()", UUID.class);
+	}
+
 	/** Creates a new office. Must be called inside {@code TenantContext} bound to {@code id}. */
 	@Transactional
 	public Tenant create(UUID id, String name) {

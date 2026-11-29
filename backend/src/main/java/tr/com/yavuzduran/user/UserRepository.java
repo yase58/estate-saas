@@ -11,4 +11,6 @@ interface UserRepository extends JpaRepository<User, UUID> {
 
 	long countByRoleAndActiveTrue(Role role);
 
+	long countByActiveTrueAndRoleNot(Role role);
+
 }

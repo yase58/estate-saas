@@ -1,5 +1,7 @@
 package tr.com.yavuzduran.tenant;
 
+import java.util.UUID;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -37,6 +39,25 @@ class TenantBootstrap implements ApplicationRunner {
 
 	@Override
 	public void run(ApplicationArguments args) {
+		createFirstOffice();
+		createPlatformAdmin();
+	}
+
+	private void createPlatformAdmin() {
+		if (isBlank(settings.platformAdminEmail()) || isBlank(settings.platformAdminPassword())
+				|| tenants.platformAdminExists()) {
+			return;
+		}
+		UUID founding = tenants.foundingTenant();
+		if (founding == null) {
+			return;
+		}
+		TenantContext.run(founding, () -> tx.executeWithoutResult(s -> users.createPlatformAdmin(
+				settings.platformAdminEmail(), settings.platformAdminName(), settings.platformAdminPassword())));
+		log.info("Created platform operator {}", settings.platformAdminEmail());
+	}
+
+	private void createFirstOffice() {
 		if (tenants.anyTenantExists()) {
 			return;
 		}

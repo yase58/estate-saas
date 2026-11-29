@@ -11,6 +11,6 @@ public interface SpeechToText {
 	 * @return the transcript, possibly empty for silence
 	 * @throws TranscriptionException when the tools fail or time out
 	 */
-	String transcribe(Path audio, String contentType);
+	Transcript transcribe(Path audio, String contentType);
 
 }

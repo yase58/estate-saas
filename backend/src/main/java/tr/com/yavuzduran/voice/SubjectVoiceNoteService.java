@@ -25,7 +25,7 @@ import tr.com.yavuzduran.common.NotFoundException;
 import tr.com.yavuzduran.interaction.TranscriptStatus;
 import tr.com.yavuzduran.storage.FileStorage;
 import tr.com.yavuzduran.stt.AudioTypes;
-import tr.com.yavuzduran.stt.SpeechToText;
+import tr.com.yavuzduran.stt.MeteredTranscriber;
 import tr.com.yavuzduran.tenant.TenantJobs;
 import tr.com.yavuzduran.voice.dto.VoiceNoteResponse;
 
@@ -47,7 +47,7 @@ public class SubjectVoiceNoteService {
 
 	private final FileStorage storage;
 
-	private final SpeechToText speechToText;
+	private final MeteredTranscriber transcriber;
 
 	private final TenantJobs jobs;
 
@@ -56,11 +56,11 @@ public class SubjectVoiceNoteService {
 	private final ZoneId zone;
 
 	SubjectVoiceNoteService(VoiceNoteRepository notes, List<VoiceSubject> subjects, FileStorage storage,
-			SpeechToText speechToText, TenantJobs jobs, TransactionTemplate tx, AppProperties properties) {
+			MeteredTranscriber transcriber, TenantJobs jobs, TransactionTemplate tx, AppProperties properties) {
 		this.notes = notes;
 		subjects.forEach(s -> this.subjects.put(s.type(), s));
 		this.storage = storage;
-		this.speechToText = speechToText;
+		this.transcriber = transcriber;
 		this.jobs = jobs;
 		this.tx = tx;
 		this.zone = properties.timezone();
@@ -152,7 +152,7 @@ public class SubjectVoiceNoteService {
 		}
 		String text;
 		try {
-			text = speechToText.transcribe(storage.resolve(note.getAudioPath()), note.getAudioContentType());
+			text = transcriber.transcribe(storage.resolve(note.getAudioPath()), note.getAudioContentType());
 		}
 		catch (RuntimeException ex) {
 			log.warn("Transcription of voice note {} failed", id, ex);

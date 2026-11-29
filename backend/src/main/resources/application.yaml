@@ -90,3 +90,6 @@ app:
     admin-email: ${APP_BOOTSTRAP_ADMIN_EMAIL:}
     admin-password: ${APP_BOOTSTRAP_ADMIN_PASSWORD:}
     admin-name: ${APP_BOOTSTRAP_ADMIN_NAME:Ofis Yöneticisi}
+    platform-admin-email: ${APP_BOOTSTRAP_PLATFORM_ADMIN_EMAIL:}
+    platform-admin-password: ${APP_BOOTSTRAP_PLATFORM_ADMIN_PASSWORD:}
+    platform-admin-name: ${APP_BOOTSTRAP_PLATFORM_ADMIN_NAME:Platform Yöneticisi}

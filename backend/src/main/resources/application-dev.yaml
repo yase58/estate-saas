@@ -27,6 +27,8 @@ app:
     admin-email: admin@demo.local
     admin-password: admin12345
     admin-name: Demo Yönetici
+    platform-admin-email: platform@demo.local
+    platform-admin-password: platform12345
 
 logging:
   level:

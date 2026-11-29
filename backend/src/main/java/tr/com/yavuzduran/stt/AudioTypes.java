@@ -39,6 +39,9 @@ public final class AudioTypes {
 	/** Generic reason for the user; tool output may contain paths, so details stay in the log. */
 	public static String userMessage(RuntimeException ex) {
 		String message = ex.getMessage() == null ? "" : ex.getMessage();
+		if (message.contains("quota")) {
+			return "Ofisin bu ayki ses çevirme kotası doldu";
+		}
 		if (message.contains("timed out")) {
 			return "Yazıya çevirme zaman aşımına uğradı";
 		}

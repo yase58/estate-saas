@@ -25,6 +25,14 @@ interface InteractionRepository extends JpaRepository<Interaction, UUID> {
 			+ "(select k.externalKey from Interaction k where k.customerId = :into and k.externalKey is not null)")
 	int deleteImportedAlsoIn(UUID from, UUID into);
 
+	@Query("select i.audioPath from Interaction i where i.customerId = :from and i.audioPath is not null "
+			+ "and i.externalKey in (select k.externalKey from Interaction k where k.customerId = :into "
+			+ "and k.externalKey is not null)")
+	List<String> findAudioPathsOfImportedAlsoIn(UUID from, UUID into);
+
+	@Query("select i.audioPath from Interaction i where i.customerId = :customerId and i.audioPath is not null")
+	List<String> findAudioPaths(UUID customerId);
+
 	@Query("select i.externalKey from Interaction i where i.customerId = :customerId and i.externalKey is not null")
 	List<String> findExternalKeys(UUID customerId);
 

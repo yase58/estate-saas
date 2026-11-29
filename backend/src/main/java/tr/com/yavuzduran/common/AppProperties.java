@@ -29,8 +29,12 @@ public record AppProperties(
 	}
 
 	/** First office and its admin, created on start-up when the database has no tenant yet. */
+	/**
+	 * @param platformAdminEmail the platform operator (SUPER_ADMIN, #15), created in the founding office when missing
+	 */
 	public record Bootstrap(String officeName, String adminEmail, String adminPassword,
-			@DefaultValue("Ofis Yöneticisi") String adminName) {
+			@DefaultValue("Ofis Yöneticisi") String adminName, String platformAdminEmail, String platformAdminPassword,
+			@DefaultValue("Platform Yöneticisi") String platformAdminName) {
 	}
 
 }
