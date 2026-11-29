@@ -228,6 +228,30 @@
         "tags" : [ "customer-controller" ]
       }
     },
+    "/customers/duplicates" : {
+      "get" : {
+        "operationId" : "duplicates",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "array",
+                    "items" : {
+                      "$ref" : "#/components/schemas/CustomerResponse"
+                    }
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      }
+    },
     "/customers/phone-check" : {
       "get" : {
         "operationId" : "phoneCheck",
@@ -662,6 +686,43 @@
         "tags" : [ "customer-controller" ]
       }
     },
+    "/customers/{id}/merge" : {
+      "post" : {
+        "operationId" : "merge",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MergeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-controller" ]
+      }
+    },
     "/customers/{id}/status" : {
       "put" : {
         "operationId" : "updateStatus",
@@ -697,6 +758,102 @@
           }
         },
         "tags" : [ "customer-controller" ]
+      }
+    },
+    "/imports/contacts" : {
+      "post" : {
+        "operationId" : "importContacts",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ContactImportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContactImportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "contact-import-controller" ]
+      }
+    },
+    "/imports/contacts/preview" : {
+      "post" : {
+        "operationId" : "preview",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ContactPreviewRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ContactPreviewResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "contact-import-controller" ]
+      }
+    },
+    "/imports/contacts/preview-file" : {
+      "post" : {
+        "operationId" : "previewFile",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ContactPreviewResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "contact-import-controller" ]
       }
     },
     "/inquiries" : {
@@ -2454,6 +2611,136 @@
         },
         "required" : [ "later", "overdue", "today", "todayTasks", "tomorrow" ]
       },
+      "ContactImportRequest" : {
+        "type" : "object",
+        "properties" : {
+          "ownerUserId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportRow"
+            },
+            "maxItems" : 5000,
+            "minItems" : 0
+          },
+          "source" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "tags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 60,
+              "minLength" : 0
+            },
+            "maxItems" : 20,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "rows" ]
+      },
+      "ContactImportResponse" : {
+        "type" : "object",
+        "properties" : {
+          "created" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "merged" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "problems" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "skipped" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "created", "merged", "problems", "skipped" ]
+      },
+      "ContactInput" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "phone" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          }
+        }
+      },
+      "ContactPreviewRequest" : {
+        "type" : "object",
+        "properties" : {
+          "contacts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ContactInput"
+            },
+            "maxItems" : 5000,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "contacts" ]
+      },
+      "ContactPreviewResponse" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : [ "string", "null" ]
+          },
+          "existingCustomerId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "existingName" : {
+            "type" : [ "string", "null" ]
+          },
+          "existingOwnerName" : {
+            "type" : [ "string", "null" ]
+          },
+          "index" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "phone" : {
+            "type" : [ "string", "null" ]
+          },
+          "problem" : {
+            "type" : [ "string", "null" ]
+          },
+          "rawPhone" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NEW", "EXISTS", "DUPLICATE", "INVALID" ]
+          }
+        },
+        "required" : [ "email", "existingCustomerId", "existingName", "existingOwnerName", "index", "name", "phone", "problem", "rawPhone", "status" ]
+      },
       "CreateUserRequest" : {
         "type" : "object",
         "properties" : {
@@ -2551,6 +2838,11 @@
             "maximum" : 100,
             "minimum" : 0
           },
+          "source" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
           "tags" : {
             "type" : "array",
             "items" : {
@@ -2615,6 +2907,9 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "source" : {
+            "type" : [ "string", "null" ]
+          },
           "tags" : {
             "type" : "array",
             "items" : {
@@ -2630,7 +2925,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "budgetMax", "budgetMin", "budgetNote", "createdAt", "description", "email", "fullName", "id", "lastContactAt", "ownerName", "ownerUserId", "phone", "score", "tags", "temperature", "updatedAt" ]
+        "required" : [ "budgetMax", "budgetMin", "budgetNote", "createdAt", "description", "email", "fullName", "id", "lastContactAt", "ownerName", "ownerUserId", "phone", "score", "source", "tags", "temperature", "updatedAt" ]
       },
       "DescriptionRequest" : {
         "type" : "object",
@@ -2655,6 +2950,35 @@
           }
         },
         "required" : [ "imageIds" ]
+      },
+      "ImportRow" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : "string",
+            "enum" : [ "CREATE", "MERGE", "SKIP" ]
+          },
+          "email" : {
+            "type" : "string",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "mergeIntoCustomerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "phone" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "action" ]
       },
       "InquiryDescriptionRequest" : {
         "type" : "object",
@@ -3374,6 +3698,16 @@
           }
         },
         "required" : [ "email", "fullName", "id", "officeId", "officeName", "role" ]
+      },
+      "MergeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "duplicateId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "duplicateId" ]
       },
       "NeighbourhoodRequest" : {
         "type" : "object",

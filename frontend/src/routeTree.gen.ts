@@ -18,6 +18,8 @@ import { Route as AppTasksRouteImport } from './routes/_app/tasks'
 import { Route as AppTeamRouteImport } from './routes/_app/team'
 import { Route as AppTemplatesRouteImport } from './routes/_app/templates'
 import { Route as AppCustomersIndexRouteImport } from './routes/_app/customers/index'
+import { Route as AppCustomersDuplicatesRouteImport } from './routes/_app/customers/duplicates'
+import { Route as AppCustomersImportRouteImport } from './routes/_app/customers/import'
 import { Route as AppCustomersNewRouteImport } from './routes/_app/customers/new'
 import { Route as AppInquiriesIndexRouteImport } from './routes/_app/inquiries/index'
 import { Route as AppInquiriesNewRouteImport } from './routes/_app/inquiries/new'
@@ -76,6 +78,16 @@ const AppTemplatesRoute = AppTemplatesRouteImport.update({
 const AppCustomersIndexRoute = AppCustomersIndexRouteImport.update({
   id: '/customers/',
   path: '/customers/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCustomersDuplicatesRoute = AppCustomersDuplicatesRouteImport.update({
+  id: '/customers/duplicates',
+  path: '/customers/duplicates',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCustomersImportRoute = AppCustomersImportRouteImport.update({
+  id: '/customers/import',
+  path: '/customers/import',
   getParentRoute: () => AppRoute,
 } as any)
 const AppCustomersNewRoute = AppCustomersNewRouteImport.update({
@@ -170,6 +182,8 @@ export interface FileRoutesByFullPath {
   '/tasks': typeof AppTasksRoute
   '/team': typeof AppTeamRoute
   '/templates': typeof AppTemplatesRoute
+  '/customers/duplicates': typeof AppCustomersDuplicatesRoute
+  '/customers/import': typeof AppCustomersImportRoute
   '/customers/new': typeof AppCustomersNewRoute
   '/inquiries/new': typeof AppInquiriesNewRoute
   '/listings/new': typeof AppListingsNewRoute
@@ -195,6 +209,8 @@ export interface FileRoutesByTo {
   '/team': typeof AppTeamRoute
   '/templates': typeof AppTemplatesRoute
   '/': typeof AppIndexRoute
+  '/customers/duplicates': typeof AppCustomersDuplicatesRoute
+  '/customers/import': typeof AppCustomersImportRoute
   '/customers/new': typeof AppCustomersNewRoute
   '/inquiries/new': typeof AppInquiriesNewRoute
   '/listings/new': typeof AppListingsNewRoute
@@ -222,6 +238,8 @@ export interface FileRoutesById {
   '/_app/team': typeof AppTeamRoute
   '/_app/templates': typeof AppTemplatesRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/customers/duplicates': typeof AppCustomersDuplicatesRoute
+  '/_app/customers/import': typeof AppCustomersImportRoute
   '/_app/customers/new': typeof AppCustomersNewRoute
   '/_app/inquiries/new': typeof AppInquiriesNewRoute
   '/_app/listings/new': typeof AppListingsNewRoute
@@ -249,6 +267,8 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/team'
     | '/templates'
+    | '/customers/duplicates'
+    | '/customers/import'
     | '/customers/new'
     | '/inquiries/new'
     | '/listings/new'
@@ -274,6 +294,8 @@ export interface FileRouteTypes {
     | '/team'
     | '/templates'
     | '/'
+    | '/customers/duplicates'
+    | '/customers/import'
     | '/customers/new'
     | '/inquiries/new'
     | '/listings/new'
@@ -300,6 +322,8 @@ export interface FileRouteTypes {
     | '/_app/team'
     | '/_app/templates'
     | '/_app/'
+    | '/_app/customers/duplicates'
+    | '/_app/customers/import'
     | '/_app/customers/new'
     | '/_app/inquiries/new'
     | '/_app/listings/new'
@@ -386,6 +410,20 @@ declare module '@tanstack/react-router' {
       path: '/customers'
       fullPath: '/customers/'
       preLoaderRoute: typeof AppCustomersIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/customers/duplicates': {
+      id: '/_app/customers/duplicates'
+      path: '/customers/duplicates'
+      fullPath: '/customers/duplicates'
+      preLoaderRoute: typeof AppCustomersDuplicatesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/customers/import': {
+      id: '/_app/customers/import'
+      path: '/customers/import'
+      fullPath: '/customers/import'
+      preLoaderRoute: typeof AppCustomersImportRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/customers/new': {
@@ -503,6 +541,8 @@ interface AppRouteChildren {
   AppTeamRoute: typeof AppTeamRoute
   AppTemplatesRoute: typeof AppTemplatesRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppCustomersDuplicatesRoute: typeof AppCustomersDuplicatesRoute
+  AppCustomersImportRoute: typeof AppCustomersImportRoute
   AppCustomersNewRoute: typeof AppCustomersNewRoute
   AppInquiriesNewRoute: typeof AppInquiriesNewRoute
   AppListingsNewRoute: typeof AppListingsNewRoute
@@ -528,6 +568,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppTeamRoute: AppTeamRoute,
   AppTemplatesRoute: AppTemplatesRoute,
   AppIndexRoute: AppIndexRoute,
+  AppCustomersDuplicatesRoute: AppCustomersDuplicatesRoute,
+  AppCustomersImportRoute: AppCustomersImportRoute,
   AppCustomersNewRoute: AppCustomersNewRoute,
   AppInquiriesNewRoute: AppInquiriesNewRoute,
   AppListingsNewRoute: AppListingsNewRoute,

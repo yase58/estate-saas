@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { ContactIcon, PlusIcon, SearchIcon, XIcon } from 'lucide-react'
+import { ContactIcon, PlusIcon, SearchIcon, UploadIcon, XIcon } from 'lucide-react'
 import { z } from 'zod'
 import { cn } from '@/lib/utils'
 import { Page } from '@/components/page'
@@ -79,12 +79,20 @@ function CustomersPage() {
     <Page
       title="Müşteriler"
       action={
-        <Button asChild className="max-md:hidden">
-          <Link to="/customers/new">
-            <PlusIcon data-icon="inline-start" />
-            Yeni müşteri
-          </Link>
-        </Button>
+        <div className="flex gap-2">
+          <Button asChild variant="outline">
+            <Link to="/customers/import">
+              <UploadIcon data-icon="inline-start" />
+              İçe aktar
+            </Link>
+          </Button>
+          <Button asChild className="max-md:hidden">
+            <Link to="/customers/new">
+              <PlusIcon data-icon="inline-start" />
+              Yeni müşteri
+            </Link>
+          </Button>
+        </div>
       }
     >
       <div className="flex flex-col gap-3">

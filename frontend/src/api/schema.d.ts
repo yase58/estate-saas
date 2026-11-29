@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/customers/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["duplicates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/customers/phone-check": {
         parameters: {
             query?: never;
@@ -260,6 +276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/customers/{id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["merge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/customers/{id}/status": {
         parameters: {
             query?: never;
@@ -270,6 +302,54 @@ export interface paths {
         get?: never;
         put: operations["updateStatus"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importContacts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/contacts/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/imports/contacts/preview-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previewFile"];
         delete?: never;
         options?: never;
         head?: never;
@@ -848,6 +928,45 @@ export interface components {
             todayTasks: components["schemas"]["TaskResponse"][];
             tomorrow: components["schemas"]["TaskResponse"][];
         };
+        ContactImportRequest: {
+            /** Format: uuid */
+            ownerUserId?: string;
+            rows: components["schemas"]["ImportRow"][];
+            source?: string;
+            tags?: string[];
+        };
+        ContactImportResponse: {
+            /** Format: int32 */
+            created: number;
+            /** Format: int32 */
+            merged: number;
+            problems: string[];
+            /** Format: int32 */
+            skipped: number;
+        };
+        ContactInput: {
+            email?: string;
+            name?: string;
+            phone?: string;
+        };
+        ContactPreviewRequest: {
+            contacts: components["schemas"]["ContactInput"][];
+        };
+        ContactPreviewResponse: {
+            email: string | null;
+            /** Format: uuid */
+            existingCustomerId: string | null;
+            existingName: string | null;
+            existingOwnerName: string | null;
+            /** Format: int32 */
+            index: number;
+            name: string | null;
+            phone: string | null;
+            problem: string | null;
+            rawPhone: string | null;
+            /** @enum {string} */
+            status: "NEW" | "EXISTS" | "DUPLICATE" | "INVALID";
+        };
         CreateUserRequest: {
             /** Format: email */
             email: string;
@@ -878,6 +997,7 @@ export interface components {
             phone?: string;
             /** Format: int32 */
             score?: number;
+            source?: string;
             tags?: string[];
             /** @enum {string} */
             temperature: "COLD" | "WARM" | "HOT" | "POSITIVE" | "PASSIVE";
@@ -901,6 +1021,7 @@ export interface components {
             phone: string | null;
             /** Format: int32 */
             score: number;
+            source: string | null;
             tags: string[];
             /** @enum {string} */
             temperature: "COLD" | "WARM" | "HOT" | "POSITIVE" | "PASSIVE";
@@ -912,6 +1033,15 @@ export interface components {
         };
         ImageOrderRequest: {
             imageIds: string[];
+        };
+        ImportRow: {
+            /** @enum {string} */
+            action: "CREATE" | "MERGE" | "SKIP";
+            email?: string;
+            /** Format: uuid */
+            mergeIntoCustomerId?: string;
+            name?: string;
+            phone?: string;
         };
         InquiryDescriptionRequest: {
             description: string;
@@ -1169,6 +1299,10 @@ export interface components {
             officeName: string;
             /** @enum {string} */
             role: "SUPER_ADMIN" | "TENANT_ADMIN" | "AGENT";
+        };
+        MergeRequest: {
+            /** Format: uuid */
+            duplicateId: string;
         };
         NeighbourhoodRequest: {
             name: string;
@@ -1485,6 +1619,26 @@ export interface operations {
             };
         };
     };
+    duplicates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerResponse"][][];
+                };
+            };
+        };
+    };
     phoneCheck: {
         parameters: {
             query: {
@@ -1796,6 +1950,32 @@ export interface operations {
             };
         };
     };
+    merge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerResponse"];
+                };
+            };
+        };
+    };
     updateStatus: {
         parameters: {
             query?: never;
@@ -1818,6 +1998,81 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CustomerResponse"];
+                };
+            };
+        };
+    };
+    importContacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactImportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ContactImportResponse"];
+                };
+            };
+        };
+    };
+    preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ContactPreviewResponse"][];
+                };
+            };
+        };
+    };
+    previewFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ContactPreviewResponse"][];
                 };
             };
         };

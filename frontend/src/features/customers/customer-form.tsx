@@ -238,6 +238,10 @@ export function CustomerForm({
             </Field>
           )}
         />
+        <Field>
+          <FieldLabel htmlFor="source">Kaynak</FieldLabel>
+          <Input id="source" placeholder="Referans, tabela, portal…" {...form.register('source')} />
+        </Field>
         {admin && team.length > 0 && (
           <Controller
             control={form.control}

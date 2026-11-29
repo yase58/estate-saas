@@ -90,6 +90,7 @@ function CustomerPage() {
         <Detail label="Bütçe" value={budget || 'Belirtilmedi'} muted={!budget} />
         <Detail label="Ödeme notu" value={c.budgetNote ?? 'Belirtilmedi'} muted={!c.budgetNote} />
         {c.email && <Detail label="E-posta" value={c.email} />}
+        {c.source && <Detail label="Kaynak" value={c.source} />}
         {isOfficeAdmin(me.role) && <Detail label="Sorumlu danışman" value={c.ownerName ?? '—'} />}
         {c.tags.length > 0 && (
           <div className="flex flex-col gap-1 sm:col-span-2">

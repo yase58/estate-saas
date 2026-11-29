@@ -18,6 +18,7 @@ export const schema = z
     tags: z.array(z.string()).max(20),
     description: z.string().max(100_000),
     ownerUserId: z.string(),
+    source: z.string().max(120),
   })
   .refine(
     (v) => {
@@ -43,6 +44,7 @@ export function toFormValues(c?: Customer): CustomerFormValues {
     tags: c?.tags ?? [],
     description: c?.description ?? '',
     ownerUserId: c?.ownerUserId ?? '',
+    source: c?.source ?? '',
   }
 }
 
@@ -59,5 +61,6 @@ export function toRequest(v: CustomerFormValues): CustomerInput {
     tags: v.tags,
     description: v.description,
     ownerUserId: v.ownerUserId || undefined,
+    source: v.source.trim() || undefined,
   }
 }
