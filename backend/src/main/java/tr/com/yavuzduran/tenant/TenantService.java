@@ -38,9 +38,8 @@ public class TenantService {
 	/** Creates the platform office. Must be called inside {@code TenantContext} bound to {@code id}. */
 	@Transactional
 	Tenant createPlatform(UUID id) {
-		var tenant = create(id, "Platform");
-		tenant.markPlatform();
-		return tenant;
+		requireContext(id);
+		return tenants.save(Tenant.platformOffice(id));
 	}
 
 	/** Locks the current office's row, so quota checks and the inserts they guard do not race. */
@@ -53,10 +52,14 @@ public class TenantService {
 	/** Creates a new office. Must be called inside {@code TenantContext} bound to {@code id}. */
 	@Transactional
 	public Tenant create(UUID id, String name) {
+		requireContext(id);
+		return tenants.save(new Tenant(id, name));
+	}
+
+	private static void requireContext(UUID id) {
 		if (!id.equals(TenantContext.require())) {
 			throw new IllegalStateException("Tenant context must match the new tenant id");
 		}
-		return tenants.save(new Tenant(id, name));
 	}
 
 	@Transactional(readOnly = true)

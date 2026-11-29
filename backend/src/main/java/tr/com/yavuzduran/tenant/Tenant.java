@@ -57,8 +57,11 @@ public class Tenant extends BaseEntity {
 		return platform;
 	}
 
-	void markPlatform() {
-		this.platform = true;
+	/** The platform office; the flag is written only on insert, so it must be set before the office is saved. */
+	static Tenant platformOffice(java.util.UUID id) {
+		var tenant = new Tenant(id, "Platform");
+		tenant.platform = true;
+		return tenant;
 	}
 
 	public boolean isActive() {
