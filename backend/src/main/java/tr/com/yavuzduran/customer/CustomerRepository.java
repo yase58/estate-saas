@@ -10,6 +10,10 @@ interface CustomerRepository extends JpaRepository<Customer, UUID> {
 
 	List<Customer> findByPhone(String phone);
 
+	@Query("select c from Customer c where c.phone in (select d.phone from Customer d where d.phone is not null "
+			+ "group by d.phone having count(d) > 1) order by c.phone, c.createdAt")
+	List<Customer> findSharingPhone();
+
 	// Native (unnest), so the tenant is filtered explicitly in addition to RLS.
 	@Query(value = "select distinct t from customers c cross join unnest(c.tags) t where c.tenant_id = :tenant order by t",
 			nativeQuery = true)

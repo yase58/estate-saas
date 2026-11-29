@@ -26,6 +26,7 @@ import tr.com.yavuzduran.customer.dto.CustomerListResponse;
 import tr.com.yavuzduran.customer.dto.CustomerRequest;
 import tr.com.yavuzduran.customer.dto.CustomerResponse;
 import tr.com.yavuzduran.customer.dto.DescriptionRequest;
+import tr.com.yavuzduran.customer.dto.MergeRequest;
 import tr.com.yavuzduran.customer.dto.PhoneCheckResponse;
 import tr.com.yavuzduran.customer.dto.StatusRequest;
 import tr.com.yavuzduran.project.ProjectCategory;
@@ -69,6 +70,21 @@ class CustomerController {
 	PhoneCheckResponse phoneCheck(@AuthenticationPrincipal CurrentUser user, @RequestParam String phone,
 			@RequestParam(required = false) UUID exclude) {
 		return customers.checkPhone(user, phone, exclude);
+	}
+
+	/** Customers sharing a phone number, grouped (only those the caller sees). */
+	@GetMapping("/duplicates")
+	List<List<CustomerResponse>> duplicates(@AuthenticationPrincipal CurrentUser user) {
+		return customers.duplicates(user);
+	}
+
+	/** Merges {@code duplicateId} into this customer and deletes the duplicate. */
+	@PostMapping("/{id}/merge")
+	CustomerResponse merge(@AuthenticationPrincipal CurrentUser user, @PathVariable UUID id,
+			@Valid @RequestBody MergeRequest request) {
+		String block = "[" + java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
+			.format(java.time.ZonedDateTime.now(java.time.ZoneId.of("Europe/Istanbul"))) + ", Birleştirilen kayıt]";
+		return customers.merge(user, id, request.duplicateId(), block);
 	}
 
 	@GetMapping("/{id}")

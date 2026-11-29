@@ -166,6 +166,76 @@ public class CustomerService {
 		}
 	}
 
+	/**
+	 * Adds an imported contact's tags (and e-mail, if none) to an existing customer the caller sees (#12). Nothing the
+	 * agent wrote is changed.
+	 */
+	@Transactional
+	public CustomerResponse mergeImport(CurrentUser user, UUID id, List<String> tags, String email) {
+		var c = visible(user, id);
+		var all = new ArrayList<>(c.getTags());
+		if (tags != null) {
+			all.addAll(tags);
+		}
+		c.replaceTags(normalizeTags(all).stream().limit(20).toList());
+		c.fillEmail(email);
+		return toResponse(c, ownerNames());
+	}
+
+	/** Groups of customers the caller sees that share a phone number (#12). */
+	@Transactional(readOnly = true)
+	public List<List<CustomerResponse>> duplicates(CurrentUser user) {
+		var names = ownerNames();
+		return customers.findSharingPhone()
+			.stream()
+			.filter(c -> user.isOfficeAdmin() || c.getOwnerUserId().equals(user.userId()))
+			.collect(Collectors.groupingBy(Customer::getPhone, LinkedHashMap::new, Collectors.toList()))
+			.values()
+			.stream()
+			.filter(group -> group.size() > 1)
+			.map(group -> group.stream().map(c -> toResponse(c, names)).toList())
+			.toList();
+	}
+
+	/**
+	 * Merges a duplicate into the customer to keep (#12): history, tasks and inquiries move over, tags are joined,
+	 * empty phone/e-mail are filled, and the duplicate's description is appended as a labelled block (never
+	 * overwritten). The duplicate is deleted. The office admin may merge any two; an agent only their own.
+	 */
+	@Transactional
+	public CustomerResponse merge(CurrentUser user, UUID keepId, UUID duplicateId, String mergedBlock) {
+		if (keepId.equals(duplicateId)) {
+			throw new BadRequestException("Bir müşteri kendisiyle birleştirilemez");
+		}
+		var keep = visible(user, keepId);
+		var duplicate = visible(user, duplicateId);
+		events.publishEvent(new CustomerMerging(duplicateId, keepId, keep.getOwnerUserId()));
+		var tags = new ArrayList<>(keep.getTags());
+		tags.addAll(duplicate.getTags());
+		keep.replaceTags(normalizeTags(tags).stream().limit(20).toList());
+		keep.fillEmail(duplicate.getEmail());
+		if (keep.getPhone() == null && duplicate.getPhone() != null) {
+			keep.updateDetails(keep.getFullName(), duplicate.getPhone(), keep.getEmail(), keep.getTemperature(),
+					keep.getScore(), keep.getBudgetMin(), keep.getBudgetMax(), keep.getBudgetNote(),
+					keep.getDescription());
+		}
+		if (keep.getSource() == null) {
+			keep.changeSource(duplicate.getSource());
+		}
+		if (duplicate.getLastContactAt() != null) {
+			keep.touchContact(duplicate.getLastContactAt());
+		}
+		if (!duplicate.getDescription().isBlank()) {
+			String block = mergedBlock + " " + duplicate.getDescription().strip();
+			String current = keep.getDescription();
+			keep.replaceDescription(current.isBlank() ? block : current.stripTrailing() + "\n\n" + block);
+		}
+		events.publishEvent(new CustomerDeleting(duplicateId));
+		customers.delete(duplicate);
+		customers.flush();
+		return toResponse(keep, ownerNames());
+	}
+
 	@Transactional
 	public void delete(CurrentUser user, UUID id) {
 		var customer = visible(user, id);
@@ -237,6 +307,7 @@ public class CustomerService {
 		customer.updateDetails(r.fullName().trim(), phone, blankToNull(r.email()), r.temperature(), r.score(),
 				r.budgetMin(), r.budgetMax(), blankToNull(r.budgetNote()), r.description());
 		customer.replaceTags(normalizeTags(r.tags()));
+		customer.changeSource(r.source());
 	}
 
 	/** Trims, collapses spaces and drops case-insensitive duplicates (Turkish casing), keeping the first spelling. */

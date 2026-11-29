@@ -58,6 +58,8 @@ public class Customer extends TenantEntity {
 	@Column(nullable = false, columnDefinition = "text[]")
 	private List<String> tags = new ArrayList<>();
 
+	private String source;
+
 	protected Customer() {
 	}
 
@@ -108,6 +110,21 @@ public class Customer extends TenantEntity {
 
 	public Instant getLastContactAt() {
 		return lastContactAt;
+	}
+
+	public String getSource() {
+		return source;
+	}
+
+	public void changeSource(String source) {
+		this.source = source == null || source.isBlank() ? null : source.trim();
+	}
+
+	/** Fills the e-mail only when none is set (imports never overwrite what the agent entered). */
+	public void fillEmail(String email) {
+		if (this.email == null && email != null && !email.isBlank()) {
+			this.email = email.trim();
+		}
 	}
 
 	public List<String> getTags() {

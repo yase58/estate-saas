@@ -119,4 +119,10 @@ public class InteractionService {
 		return users.list().stream().collect(Collectors.toMap(User::getId, User::getFullName, (a, b) -> a));
 	}
 
+	/** History of a merged duplicate moves to the kept customer (#12). */
+	@org.springframework.context.event.EventListener
+	void onCustomerMerging(tr.com.yavuzduran.customer.CustomerMerging event) {
+		interactions.moveToCustomer(event.fromCustomerId(), event.intoCustomerId());
+	}
+
 }

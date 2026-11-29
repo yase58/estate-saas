@@ -157,6 +157,13 @@ public class InquiryService {
 		inquiries.findByCustomerIdOrderByCreatedAtDesc(event.customerId()).forEach(i -> i.assignTo(event.toUserId()));
 	}
 
+	/** Inquiries of a merged duplicate move to the kept customer and its agent (#12). */
+	@EventListener
+	void onCustomerMerging(tr.com.yavuzduran.customer.CustomerMerging event) {
+		inquiries.findLockedByCustomerId(event.fromCustomerId());
+		inquiries.moveToCustomer(event.fromCustomerId(), event.intoCustomerId(), event.intoOwnerUserId());
+	}
+
 	/**
 	 * The rows go with the customer (FK cascade); their recordings must go too. Locked, so an upload in flight
 	 * finishes first and its note is seen here.
