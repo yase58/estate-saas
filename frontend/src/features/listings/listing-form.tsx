@@ -8,6 +8,7 @@ import { formatAmount, parseAmount } from '@/features/customers/format'
 import { SingleLocationFields } from '@/features/locations/location-fields'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { VisibilityField } from '@/features/pool/visibility-field'
 import { Field, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '@/components/ui/input-group'
@@ -55,6 +56,7 @@ const schema = z.object({
   facades: z.array(z.enum(['NORTH', 'SOUTH', 'EAST', 'WEST'])),
   mortgageEligible: z.boolean(),
   ownerUserId: z.string(),
+  visibility: z.enum(['PRIVATE', 'POOL_MASKED', 'POOL_OPEN']),
 })
 type Values = z.infer<typeof schema>
 
@@ -83,6 +85,7 @@ function toValues(l?: Listing): Values {
     facades: l?.facades ?? [],
     mortgageEligible: l?.mortgageEligible ?? false,
     ownerUserId: l?.ownerUserId ?? '',
+    visibility: l?.visibility ?? 'PRIVATE',
   }
 }
 
@@ -109,6 +112,7 @@ function toRequest(v: Values): ListingInput {
     facades: v.facades,
     mortgageEligible: v.mortgageEligible,
     ownerUserId: v.ownerUserId || undefined,
+    visibility: v.visibility,
   }
 }
 
@@ -396,6 +400,12 @@ export function ListingForm({
           />
         )}
       </FieldGroup>
+
+      <Controller
+        control={form.control}
+        name="visibility"
+        render={({ field }) => <VisibilityField kind="listing" value={field.value} onChange={field.onChange} />}
+      />
 
       <Button type="submit" size="lg" className="h-11" disabled={isSubmitting}>
         {isSubmitting && <Spinner data-icon="inline-start" />}

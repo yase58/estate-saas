@@ -133,7 +133,7 @@ public class PoolService {
 				locationText(l.provinceId(), l.districtId() == null ? List.of() : List.of(l.districtId()),
 						l.neighbourhoodName()),
 				l.price(), l.areaGross(), l.areaNet(), l.roomType(), l.floor(), l.buildingAge(), l.deedStatus(),
-				l.mortgageEligible(), l.description(), accepted ? request.responderOffice() : l.officeName(),
+				l.mortgageEligible(), accepted ? request.responderOffice() : l.officeName(),
 				accepted ? request.responderName() : l.agentName(), accepted ? request.responderEmail() : l.agentEmail(),
 				request == null ? null : request.status(), l.updatedAt());
 	}
@@ -170,6 +170,10 @@ public class PoolService {
 			target = i.tenantId();
 			title = inquiryTitle(i);
 		}
+		var earlier = myRequests(user).get(request.subjectId());
+		if (earlier != null && "ACCEPTED".equals(earlier.status())) {
+			throw new BadRequestException("Bu kayıt için iletişim bilgileri zaten paylaşıldı");
+		}
 		var me = users.findForAuth(user.userId()).orElseThrow();
 		UUID id = Ids.newId();
 		jdbc.update("insert into contact_requests (id, tenant_id, requester_user_id, requester_name, requester_email, "
@@ -187,9 +191,19 @@ public class PoolService {
 	@Transactional(readOnly = true)
 	public List<ContactRequestResponse> contactRequests(CurrentUser user) {
 		UUID office = TenantContext.require();
-		var all = jdbc.query("select * from contact_requests where tenant_id = ? or target_tenant_id = ? "
-				+ "order by created_at desc limit 500", (rs, i) -> contactRequest(rs, office), office, office);
-		return all.stream().filter(r -> user.isOfficeAdmin() || mayAnswerOrSent(user, r)).toList();
+		if (user.isOfficeAdmin()) {
+			return jdbc.query("select * from contact_requests where tenant_id = ? or target_tenant_id = ? "
+					+ "order by created_at desc limit 500", (rs, i) -> contactRequest(rs, office), office, office);
+		}
+		// an agent: what they sent, and what was asked about their own listings and inquiries (RLS scopes the
+		// joined tables to this office, so only incoming requests can match them)
+		return jdbc.query("select r.* from contact_requests r "
+				+ "left join listings l on r.subject_type = 'LISTING' and l.id = r.subject_id "
+				+ "left join inquiries i on r.subject_type = 'INQUIRY' and i.id = r.subject_id "
+				+ "where (r.tenant_id = ? and r.requester_user_id = ?) "
+				+ "or (r.target_tenant_id = ? and (l.owner_user_id = ? or i.owner_user_id = ?)) "
+				+ "order by r.created_at desc limit 500", (rs, i) -> contactRequest(rs, office), office, user.userId(),
+				office, user.userId(), user.userId());
 	}
 
 	@Transactional
@@ -199,6 +213,11 @@ public class PoolService {
 			.orElseThrow(() -> new NotFoundException("İstek bulunamadı"));
 		if (!"PENDING".equals(request.status())) {
 			throw new BadRequestException("Bu istek zaten yanıtlandı");
+		}
+		UUID requesterOffice = jdbc.queryForObject("select tenant_id from contact_requests where id = ?", UUID.class, id);
+		if (accept && !Boolean.TRUE.equals(
+				jdbc.queryForObject("select app_office_takes_part(?)", Boolean.class, requesterOffice))) {
+			throw new BadRequestException("İsteyen ofis artık sistemde etkin değil");
 		}
 		var me = users.findForAuth(user.userId()).orElseThrow();
 		String cleanNote = note == null || note.isBlank() ? null : note.strip();
@@ -221,7 +240,8 @@ public class PoolService {
 		var map = new HashMap<UUID, ContactRequestResponse>();
 		jdbc.query("select * from contact_requests where tenant_id = ? and requester_user_id = ? "
 				+ "order by created_at", (rs, i) -> contactRequest(rs, office), office, user.userId())
-			.forEach(r -> map.put(r.subjectId(), r));
+			// an accepted request stays the answer for that record
+			.forEach(r -> map.merge(r.subjectId(), r, (old, next) -> "ACCEPTED".equals(old.status()) ? old : next));
 		return map;
 	}
 
@@ -272,8 +292,7 @@ public class PoolService {
 				(Integer) rs.getObject("district_id"), rs.getString("neighbourhood_name"), rs.getBigDecimal("price"),
 				(Integer) rs.getObject("area_gross"), (Integer) rs.getObject("area_net"), rs.getString("room_type"),
 				rs.getString("floor"), rs.getObject("building_age") == null ? null : rs.getInt("building_age"),
-				rs.getString("deed_status"), rs.getBoolean("mortgage_eligible"), rs.getString("description"),
-				rs.getString("office_name"), rs.getString("agent_name"), rs.getString("agent_email"),
+				rs.getString("deed_status"), rs.getBoolean("mortgage_eligible"), rs.getString("office_name"), rs.getString("agent_name"), rs.getString("agent_email"),
 				rs.getTimestamp("updated_at").toInstant());
 	}
 

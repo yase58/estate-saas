@@ -12,6 +12,7 @@ import {
   SearchCheckIcon,
   LogOutIcon,
   MicIcon,
+  NetworkIcon,
   UsersIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -42,7 +43,7 @@ export const Route = createFileRoute('/_app')({
 })
 
 type NavItem = {
-  to: '/customers' | '/note' | '/tasks' | '/matches' | '/listings' | '/inquiries' | '/projects' | '/team' | '/templates' | '/platform'
+  to: '/customers' | '/note' | '/tasks' | '/matches' | '/listings' | '/inquiries' | '/projects' | '/pool' | '/team' | '/templates' | '/platform'
   label: string
   icon: LucideIcon
   adminOnly?: boolean
@@ -62,6 +63,7 @@ const NAV: NavItem[] = [
   { to: '/listings', label: 'İlanlar', icon: HomeIcon, portfolio: true },
   { to: '/inquiries', label: 'Talepler', icon: SearchCheckIcon, portfolio: true },
   { to: '/projects', label: 'Projeler', icon: Building2Icon, portfolio: true },
+  { to: '/pool', label: 'Ortak havuz', icon: NetworkIcon, portfolio: true },
   { to: '/team', label: 'Ekip', icon: UsersIcon, adminOnly: true },
   { to: '/templates', label: 'Şablonlar', icon: FileTextIcon, adminOnly: true },
   { to: '/platform', label: 'Ofisler', icon: BuildingIcon, operatorOnly: true },
@@ -143,7 +145,7 @@ function AppLayout() {
         <Link
           to={PORTFOLIO_TAB.to}
           className={TAB_CLASS}
-          data-status={/^\/(listings|inquiries|projects)(\/|$)/.test(pathname) ? 'active' : undefined}
+          data-status={/^\/(listings|inquiries|projects|pool)(\/|$)/.test(pathname) ? 'active' : undefined}
         >
           <PORTFOLIO_TAB.icon className="size-5" aria-hidden="true" />
           {PORTFOLIO_TAB.label}

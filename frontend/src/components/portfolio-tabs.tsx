@@ -4,9 +4,10 @@ const TABS = [
   { to: '/listings', label: 'İlanlar' },
   { to: '/inquiries', label: 'Talepler' },
   { to: '/projects', label: 'Projeler' },
+  { to: '/pool', label: 'Havuz' },
 ] as const
 
-/** Switches between the three stock lists; on phones they share one tab ("Portföy"). */
+/** Switches between the stock lists and the shared pool; on phones they share one tab ("Portföy"). */
 export function PortfolioTabs() {
   return (
     <nav aria-label="Portföy" className="flex gap-1 rounded-lg bg-muted p-1 md:hidden">

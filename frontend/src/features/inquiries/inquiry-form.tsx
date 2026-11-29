@@ -6,6 +6,7 @@ import { DEAL_TYPES, PROPERTY_TYPES, dealTypeLabel, propertyTypeLabel } from '@/
 import { MultiLocationFields } from '@/features/locations/location-fields'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { VisibilityField } from '@/features/pool/visibility-field'
 import { Field, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '@/components/ui/input-group'
@@ -34,6 +35,7 @@ const schema = z
     tradeIn: z.boolean(),
     urgencyNote: z.string().max(1000),
     status: z.enum(['OPEN', 'CLOSED']),
+    visibility: z.enum(['PRIVATE', 'POOL_MASKED', 'POOL_OPEN']),
   })
   .refine((v) => !v.areaMin || !v.areaMax || Number(v.areaMin) <= Number(v.areaMax), {
     path: ['areaMax'],
@@ -67,6 +69,7 @@ function toValues(i?: Inquiry, defaults?: { budgetMin: number | null; budgetMax:
     tradeIn: i?.tradeIn ?? false,
     urgencyNote: i?.urgencyNote ?? '',
     status: i?.status ?? 'OPEN',
+    visibility: i?.visibility ?? 'PRIVATE',
   }
 }
 
@@ -108,6 +111,7 @@ export function InquiryForm({
       tradeIn: v.tradeIn,
       urgencyNote: v.urgencyNote.trim() || undefined,
       status: v.status,
+      visibility: v.visibility,
     })
   }
 
@@ -262,6 +266,12 @@ export function InquiryForm({
           />
         )}
       </FieldGroup>
+
+      <Controller
+        control={form.control}
+        name="visibility"
+        render={({ field }) => <VisibilityField kind="inquiry" value={field.value} onChange={field.onChange} />}
+      />
 
       <Button type="submit" size="lg" className="h-11" disabled={isSubmitting}>
         {isSubmitting && <Spinner data-icon="inline-start" />}

@@ -587,7 +587,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_7"];
+        get: operations["list_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -604,7 +604,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["changeStatus"];
+        put: operations["changeStatus_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -750,6 +750,118 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["resetPassword_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pool/contact-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["contactRequests"];
+        put?: never;
+        post: operations["requestContact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pool/contact-requests/{id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pool/inquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["inquiries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pool/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pool/listings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pool/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_7"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pool/matches/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changeStatus"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1101,6 +1213,39 @@ export interface components {
             rawPhone: string | null;
             /** @enum {string} */
             status: "NEW" | "EXISTS" | "DUPLICATE" | "INVALID";
+        };
+        ContactRequestAnswer: {
+            accept?: boolean;
+            note?: string;
+        };
+        ContactRequestCreate: {
+            message?: string;
+            /** Format: uuid */
+            subjectId: string;
+            /** @enum {string} */
+            subjectType: "LISTING" | "INQUIRY";
+        };
+        ContactRequestResponse: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            incoming: boolean;
+            message: string;
+            requesterEmail: string;
+            requesterName: string;
+            requesterOffice: string;
+            /** Format: date-time */
+            respondedAt: string | null;
+            responderEmail: string | null;
+            responderName: string | null;
+            responderOffice: string | null;
+            responseNote: string | null;
+            status: string;
+            /** Format: uuid */
+            subjectId: string;
+            subjectTitle: string;
+            subjectType: string;
         };
         CreateOfficeRequest: {
             /** Format: email */
@@ -1534,6 +1679,83 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+        };
+        PoolInquiryResponse: {
+            agentEmail: string | null;
+            agentName: string | null;
+            /** Format: int32 */
+            areaMax: number | null;
+            /** Format: int32 */
+            areaMin: number | null;
+            budgetMax: number | null;
+            budgetMin: number | null;
+            contactRequest: string | null;
+            /** @enum {string} */
+            dealType: "SALE" | "RENT";
+            /** Format: uuid */
+            id: string;
+            locationText: string;
+            mortgage: boolean;
+            officeName: string | null;
+            /** @enum {string} */
+            propertyType: "APARTMENT" | "VILLA" | "DETACHED" | "LAND" | "COMMERCIAL";
+            roomTypes: string[];
+            /** Format: date-time */
+            updatedAt: string;
+            /** @enum {string} */
+            visibility: "PRIVATE" | "POOL_MASKED" | "POOL_OPEN";
+        };
+        PoolListingResponse: {
+            agentEmail: string | null;
+            agentName: string | null;
+            /** Format: int32 */
+            areaGross: number | null;
+            /** Format: int32 */
+            areaNet: number | null;
+            /** Format: int32 */
+            buildingAge: number | null;
+            contactRequest: string | null;
+            /** @enum {string} */
+            dealType: "SALE" | "RENT";
+            deedStatus: string | null;
+            floor: string | null;
+            /** Format: uuid */
+            id: string;
+            locationText: string;
+            mortgageEligible: boolean;
+            officeName: string | null;
+            price: number | null;
+            /** @enum {string} */
+            propertyType: "APARTMENT" | "VILLA" | "DETACHED" | "LAND" | "COMMERCIAL";
+            roomType: string | null;
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @enum {string} */
+            visibility: "PRIVATE" | "POOL_MASKED" | "POOL_OPEN";
+        };
+        PoolMatchResponse: {
+            /** Format: uuid */
+            agentUserId: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            customerId: string;
+            customerName: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            inquiryId: string;
+            listing: components["schemas"]["PoolListingResponse"];
+            reasons: string[];
+            /** Format: int32 */
+            score: number;
+            /** @enum {string} */
+            status: "NEW" | "CONTACTED" | "DISMISSED";
+            /** @enum {string} */
+            suggestedAction: "CALL" | "SEND_LISTING" | "NONE";
+            /** Format: date-time */
+            updatedAt: string;
         };
         ProjectDescriptionRequest: {
             description: string;
@@ -2831,7 +3053,7 @@ export interface operations {
             };
         };
     };
-    list_7: {
+    list_8: {
         parameters: {
             query?: {
                 q?: string;
@@ -2859,7 +3081,7 @@ export interface operations {
             };
         };
     };
-    changeStatus: {
+    changeStatus_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3179,6 +3401,194 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["InvitedUserResponse"];
+                };
+            };
+        };
+    };
+    contactRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ContactRequestResponse"][];
+                };
+            };
+        };
+    };
+    requestContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactRequestCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ContactRequestResponse"];
+                };
+            };
+        };
+    };
+    answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactRequestAnswer"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ContactRequestResponse"];
+                };
+            };
+        };
+    };
+    inquiries: {
+        parameters: {
+            query?: {
+                dealType?: "SALE" | "RENT";
+                propertyType?: "APARTMENT" | "VILLA" | "DETACHED" | "LAND" | "COMMERCIAL";
+                provinceId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PoolInquiryResponse"][];
+                };
+            };
+        };
+    };
+    listings: {
+        parameters: {
+            query?: {
+                dealType?: "SALE" | "RENT";
+                propertyType?: "APARTMENT" | "VILLA" | "DETACHED" | "LAND" | "COMMERCIAL";
+                provinceId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PoolListingResponse"][];
+                };
+            };
+        };
+    };
+    listing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PoolListingResponse"];
+                };
+            };
+        };
+    };
+    list_7: {
+        parameters: {
+            query?: {
+                inquiryId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PoolMatchResponse"][];
+                };
+            };
+        };
+    };
+    changeStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PoolMatchResponse"];
                 };
             };
         };

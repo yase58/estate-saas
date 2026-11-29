@@ -53,6 +53,11 @@ class PoolTest {
 
 	TestUser bystander;
 
+	TestUser buyerColleague;
+
+	@Autowired
+	org.springframework.jdbc.core.JdbcTemplate jdbc;
+
 	String customer;
 
 	@BeforeEach
@@ -62,6 +67,7 @@ class PoolTest {
 		sellerColleague = fixtures.user(seller, Role.AGENT);
 		sellerAdmin = fixtures.user(seller, Role.TENANT_ADMIN);
 		buyerAgent = fixtures.user(fixtures.office("Alıcı Ofis"), Role.AGENT);
+		buyerColleague = fixtures.user(buyerAgent.tenantId(), Role.AGENT);
 		bystander = fixtures.user(fixtures.office("Üçüncü Ofis"), Role.TENANT_ADMIN);
 		customer = JsonPath.read(mvc.perform(post("/customers").with(xsrf())
 			.cookie(buyerAgent.accessCookie())
@@ -84,7 +90,7 @@ class PoolTest {
 			.andExpect(content().string(not(containsString("5559998877"))))
 			.andExpect(content().string(not(containsString("Gizli sokak"))))
 			.andReturn().getResponse().getContentAsString();
-		for (String field : new String[] { "officeName", "agentName", "agentEmail", "description" }) {
+		for (String field : new String[] { "officeName", "agentName", "agentEmail" }) {
 			List<Object> values = JsonPath.read(pool, "$[?(@.id == '" + listing + "')]." + field);
 			org.assertj.core.api.Assertions.assertThat(values).as(field).containsOnlyNulls();
 		}
@@ -98,6 +104,14 @@ class PoolTest {
 			.andExpect(jsonPath("$[0].listing.id").value(listing))
 			.andExpect(jsonPath("$[0].listing.officeName").doesNotExist())
 			.andExpect(jsonPath("$[0].customerName").value("Gizli Alıcı"));
+		// a colleague of the buyer agent neither sees nor changes it
+		String matchId = JsonPath.read(mvc.perform(get("/pool/matches").param("inquiryId", inquiry)
+			.cookie(buyerAgent.accessCookie())).andReturn().getResponse().getContentAsString(), "$[0].id");
+		mvc.perform(get("/pool/matches").cookie(buyerColleague.accessCookie())).andExpect(jsonPath("$").isEmpty());
+		mvc.perform(put("/pool/matches/" + matchId + "/status").with(xsrf())
+			.cookie(buyerColleague.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"status\":\"CONTACTED\"}")).andExpect(status().isNotFound());
 		// other offices see neither the match nor the buyer's customer
 		mvc.perform(get("/pool/matches").cookie(sellerAdmin.accessCookie())).andExpect(jsonPath("$").isEmpty());
 		mvc.perform(get("/pool/matches").cookie(bystander.accessCookie())).andExpect(jsonPath("$").isEmpty());
@@ -136,6 +150,7 @@ class PoolTest {
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("{\"accept\":true}")).andExpect(status().isNotFound());
 		mvc.perform(get("/pool/contact-requests").cookie(bystander.accessCookie())).andExpect(jsonPath("$").isEmpty());
+		mvc.perform(get("/pool/contact-requests").cookie(buyerColleague.accessCookie())).andExpect(jsonPath("$").isEmpty());
 		mvc.perform(post("/pool/contact-requests/" + request + "/answer").with(xsrf())
 			.cookie(bystander.accessCookie())
 			.contentType(MediaType.APPLICATION_JSON)
@@ -183,6 +198,52 @@ class PoolTest {
 			.content(inquiryBody("PRIVATE"))).andExpect(status().isOk());
 		mvc.perform(get("/pool/inquiries").cookie(sellerAgent.accessCookie()))
 			.andExpect(jsonPath("$[*].id", not(hasItem(inquiry))));
+	}
+
+	@Test
+	void maskedInquiryHidesTheOffice() throws Exception {
+		String inquiry = inquiry(buyerAgent, "POOL_MASKED");
+		String json = mvc.perform(get("/pool/inquiries").cookie(sellerAgent.accessCookie()))
+			.andExpect(jsonPath("$[*].id", hasItem(inquiry)))
+			.andReturn().getResponse().getContentAsString();
+		List<Object> offices = JsonPath.read(json, "$[?(@.id == '" + inquiry + "')].officeName");
+		org.assertj.core.api.Assertions.assertThat(offices).containsOnlyNulls();
+	}
+
+	@Test
+	void theDatabaseRejectsForgedOrRewrittenContactRequests() throws Exception {
+		String privateListing = listing(sellerAgent, "Özel", "PRIVATE");
+		String pooled = listing(sellerAgent, "Havuzda", "POOL_MASKED");
+		UUID buyer = buyerAgent.tenantId();
+		UUID seller = sellerAgent.tenantId();
+		String insert = "insert into contact_requests (id, tenant_id, requester_user_id, requester_name, "
+				+ "requester_email, requester_office, target_tenant_id, subject_type, subject_id, subject_title, status) "
+				+ "values (?, ?, ?, 'X', 'x@x', 'X', ?, 'LISTING', ?, 'T', ?)";
+		// a record that is not in the pool, and a pre-accepted request, are refused by RLS
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> tr.com.yavuzduran.tenant.TenantContext.call(buyer,
+				() -> jdbc.update(insert, UUID.randomUUID(), buyer, buyerAgent.id(), seller, UUID.fromString(privateListing),
+						"PENDING"))).isInstanceOf(org.springframework.dao.DataAccessException.class);
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> tr.com.yavuzduran.tenant.TenantContext.call(buyer,
+				() -> jdbc.update(insert, UUID.randomUUID(), buyer, buyerAgent.id(), seller, UUID.fromString(pooled),
+						"ACCEPTED"))).isInstanceOf(org.springframework.dao.DataAccessException.class);
+		UUID id = UUID.randomUUID();
+		tr.com.yavuzduran.tenant.TenantContext.call(buyer, () -> jdbc.update(insert, id, buyer, buyerAgent.id(), seller,
+				UUID.fromString(pooled), "PENDING"));
+		// the requester cannot answer it, nobody can move it to another office or delete it
+		org.assertj.core.api.Assertions.assertThat(tr.com.yavuzduran.tenant.TenantContext.call(buyer,
+				() -> jdbc.update("update contact_requests set status = 'ACCEPTED' where id = ?", id))).isZero();
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> tr.com.yavuzduran.tenant.TenantContext.call(seller,
+				() -> jdbc.update("update contact_requests set tenant_id = ? where id = ?", seller, id)))
+			.isInstanceOf(org.springframework.dao.DataAccessException.class);
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> tr.com.yavuzduran.tenant.TenantContext.call(seller,
+				() -> jdbc.update("delete from contact_requests where id = ?", id)))
+			.isInstanceOf(org.springframework.dao.DataAccessException.class);
+		// answered once, then final
+		tr.com.yavuzduran.tenant.TenantContext.call(seller,
+				() -> jdbc.update("update contact_requests set status = 'DECLINED' where id = ?", id));
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> tr.com.yavuzduran.tenant.TenantContext.call(seller,
+				() -> jdbc.update("update contact_requests set status = 'ACCEPTED' where id = ?", id)))
+			.isInstanceOf(org.springframework.dao.DataAccessException.class);
 	}
 
 	private void awaitPoolMatch(TestUser user, String listingId) throws Exception {

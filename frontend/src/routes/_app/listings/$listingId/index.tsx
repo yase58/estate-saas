@@ -15,6 +15,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
+import { visibilityLabel } from '@/features/pool/visibility'
 import { Button } from '@/components/ui/button'
 import { formatPhone, whatsappLink } from '@/features/customers/format'
 import { Gallery } from '@/features/gallery/gallery'
@@ -94,6 +95,7 @@ function ListingPage() {
           <Badge variant="secondary">{dealTypeLabel[l.dealType]}</Badge>
           <Badge variant="outline">{propertyTypeLabel[l.propertyType]}</Badge>
           {l.status !== 'ACTIVE' && <Badge variant="outline">{listingStatusLabel[l.status]}</Badge>}
+          {l.visibility !== 'PRIVATE' && <Badge variant="outline">{visibilityLabel[l.visibility]}</Badge>}
         </div>
         <h1 className="text-3xl font-semibold break-words">{l.title}</h1>
         <p className="text-muted-foreground">{formatListingLocation(l) || 'Konum belirtilmedi'}</p>

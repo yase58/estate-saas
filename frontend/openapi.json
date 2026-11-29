@@ -4774,9 +4774,6 @@
           "deedStatus" : {
             "type" : [ "string", "null" ]
           },
-          "description" : {
-            "type" : [ "string", "null" ]
-          },
           "floor" : {
             "type" : [ "string", "null" ]
           },
@@ -4815,7 +4812,7 @@
             "enum" : [ "PRIVATE", "POOL_MASKED", "POOL_OPEN" ]
           }
         },
-        "required" : [ "agentEmail", "agentName", "areaGross", "areaNet", "buildingAge", "contactRequest", "dealType", "deedStatus", "description", "floor", "id", "locationText", "mortgageEligible", "officeName", "price", "propertyType", "roomType", "title", "updatedAt", "visibility" ]
+        "required" : [ "agentEmail", "agentName", "areaGross", "areaNet", "buildingAge", "contactRequest", "dealType", "deedStatus", "floor", "id", "locationText", "mortgageEligible", "officeName", "price", "propertyType", "roomType", "title", "updatedAt", "visibility" ]
       },
       "PoolMatchResponse" : {
         "type" : "object",

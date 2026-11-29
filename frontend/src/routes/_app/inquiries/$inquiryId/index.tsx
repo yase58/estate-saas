@@ -15,6 +15,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
+import { visibilityLabel } from '@/features/pool/visibility'
 import { Button } from '@/components/ui/button'
 import { formatBudget } from '@/features/customers/format'
 import { inquiryQuery } from '@/features/inquiries/api'
@@ -83,6 +84,7 @@ function InquiryPage() {
             {dealTypeLabel[i.dealType]} {propertyTypeLabel[i.propertyType].toLocaleLowerCase('tr-TR')}
           </Badge>
           {i.status === 'CLOSED' && <Badge variant="outline">{inquiryStatusLabel.CLOSED}</Badge>}
+          {i.visibility !== 'PRIVATE' && <Badge variant="outline">{visibilityLabel[i.visibility]}</Badge>}
         </div>
         <h1 className="text-3xl font-semibold break-words">{i.customerName}</h1>
         <Button asChild variant="link" className="self-start px-0">

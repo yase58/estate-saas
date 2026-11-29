@@ -14,6 +14,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppMatchesRouteImport } from './routes/_app/matches'
 import { Route as AppNoteRouteImport } from './routes/_app/note'
+import { Route as AppPoolRouteImport } from './routes/_app/pool'
 import { Route as AppTasksRouteImport } from './routes/_app/tasks'
 import { Route as AppTeamRouteImport } from './routes/_app/team'
 import { Route as AppTemplatesRouteImport } from './routes/_app/templates'
@@ -61,6 +62,11 @@ const AppMatchesRoute = AppMatchesRouteImport.update({
 const AppNoteRoute = AppNoteRouteImport.update({
   id: '/note',
   path: '/note',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPoolRoute = AppPoolRouteImport.update({
+  id: '/pool',
+  path: '/pool',
   getParentRoute: () => AppRoute,
 } as any)
 const AppTasksRoute = AppTasksRouteImport.update({
@@ -197,6 +203,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/matches': typeof AppMatchesRoute
   '/note': typeof AppNoteRoute
+  '/pool': typeof AppPoolRoute
   '/tasks': typeof AppTasksRoute
   '/team': typeof AppTeamRoute
   '/templates': typeof AppTemplatesRoute
@@ -226,6 +233,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/matches': typeof AppMatchesRoute
   '/note': typeof AppNoteRoute
+  '/pool': typeof AppPoolRoute
   '/tasks': typeof AppTasksRoute
   '/team': typeof AppTeamRoute
   '/templates': typeof AppTemplatesRoute
@@ -258,6 +266,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_app/matches': typeof AppMatchesRoute
   '/_app/note': typeof AppNoteRoute
+  '/_app/pool': typeof AppPoolRoute
   '/_app/tasks': typeof AppTasksRoute
   '/_app/team': typeof AppTeamRoute
   '/_app/templates': typeof AppTemplatesRoute
@@ -291,6 +300,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/matches'
     | '/note'
+    | '/pool'
     | '/tasks'
     | '/team'
     | '/templates'
@@ -320,6 +330,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/matches'
     | '/note'
+    | '/pool'
     | '/tasks'
     | '/team'
     | '/templates'
@@ -351,6 +362,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/_app/matches'
     | '/_app/note'
+    | '/_app/pool'
     | '/_app/tasks'
     | '/_app/team'
     | '/_app/templates'
@@ -418,6 +430,13 @@ declare module '@tanstack/react-router' {
       path: '/note'
       fullPath: '/note'
       preLoaderRoute: typeof AppNoteRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pool': {
+      id: '/_app/pool'
+      path: '/pool'
+      fullPath: '/pool'
+      preLoaderRoute: typeof AppPoolRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/tasks': {
@@ -594,6 +613,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppMatchesRoute: typeof AppMatchesRoute
   AppNoteRoute: typeof AppNoteRoute
+  AppPoolRoute: typeof AppPoolRoute
   AppTasksRoute: typeof AppTasksRoute
   AppTeamRoute: typeof AppTeamRoute
   AppTemplatesRoute: typeof AppTemplatesRoute
@@ -624,6 +644,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppMatchesRoute: AppMatchesRoute,
   AppNoteRoute: AppNoteRoute,
+  AppPoolRoute: AppPoolRoute,
   AppTasksRoute: AppTasksRoute,
   AppTeamRoute: AppTeamRoute,
   AppTemplatesRoute: AppTemplatesRoute,

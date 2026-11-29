@@ -94,7 +94,7 @@ public class PoolMatchingService {
 				return;
 			}
 			UUID own = TenantContext.require();
-			for (UUID tenant : jdbc.queryForList("select * from app_tenant_ids()", UUID.class)) {
+			for (UUID tenant : jdbc.queryForList("select * from app_active_office_ids()", UUID.class)) {
 				if (!tenant.equals(own)) {
 					jobs.enqueueIn(tenant, t -> new RecalculatePoolListing(t, event.listingId()));
 				}
@@ -133,7 +133,7 @@ public class PoolMatchingService {
 	@Recurring(id = "pool-matching", cron = "15 4 * * *", zoneId = "Europe/Istanbul")
 	@Job(name = "Re-match inquiries with the shared pool")
 	public void recalculateAll() {
-		for (UUID tenant : jdbc.queryForList("select * from app_tenant_ids()", UUID.class)) {
+		for (UUID tenant : jdbc.queryForList("select * from app_active_office_ids()", UUID.class)) {
 			try {
 				TenantContext.run(tenant, () -> tx.executeWithoutResult(s -> {
 					var listingsNow = pool.poolListings();

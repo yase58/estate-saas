@@ -13,6 +13,8 @@ import { isOfficeAdmin, useMe } from '@/features/auth/session'
 import { matchListQuery } from '@/features/matches/api'
 import { MatchCard } from '@/features/matches/match-card'
 import { teamQuery } from '@/features/team/api'
+import { poolMatchesQuery } from '@/features/pool/api'
+import { PoolMatchCard } from '@/features/pool/pool-match-card'
 
 const searchSchema = z.object({
   q: z.string().optional().catch(undefined),
@@ -126,6 +128,25 @@ function MatchesPage() {
           ))}
         </ul>
       )}
+      <PoolMatches />
     </Page>
+  )
+}
+
+/** Matches with other offices' pooled listings (shared pool). */
+function PoolMatches() {
+  const { data } = useQuery(poolMatchesQuery())
+  if (!data?.length) return null
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="pool-matches-title">
+      <h2 id="pool-matches-title" className="text-lg font-semibold">
+        Diğer ofislerin ilanlarından
+      </h2>
+      <ul className="flex flex-col gap-3">
+        {data.map((m) => (
+          <PoolMatchCard key={m.id} match={m} />
+        ))}
+      </ul>
+    </section>
   )
 }

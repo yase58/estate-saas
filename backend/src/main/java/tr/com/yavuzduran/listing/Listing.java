@@ -236,7 +236,9 @@ public class Listing extends TenantEntity {
 	}
 
 	void changeVisibility(tr.com.yavuzduran.common.Visibility visibility) {
-		this.visibility = visibility == null ? tr.com.yavuzduran.common.Visibility.PRIVATE : visibility;
+		if (visibility != null) {
+			this.visibility = visibility;
+		}
 	}
 
 }
