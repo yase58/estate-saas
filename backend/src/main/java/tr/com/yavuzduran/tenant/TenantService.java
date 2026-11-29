@@ -30,9 +30,24 @@ public class TenantService {
 		return Boolean.TRUE.equals(jdbc.queryForObject("select app_has_platform_admin()", Boolean.class));
 	}
 
-	/** The first office, home of the platform operator; null when there is none. */
-	public UUID foundingTenant() {
-		return jdbc.queryForObject("select app_founding_tenant()", UUID.class);
+	/** The platform operator's office; null until start-up created it. */
+	UUID platformTenant() {
+		return jdbc.queryForObject("select app_platform_tenant()", UUID.class);
+	}
+
+	/** Creates the platform office. Must be called inside {@code TenantContext} bound to {@code id}. */
+	@Transactional
+	Tenant createPlatform(UUID id) {
+		var tenant = create(id, "Platform");
+		tenant.markPlatform();
+		return tenant;
+	}
+
+	/** Locks the current office's row, so quota checks and the inserts they guard do not race. */
+	@Transactional
+	public Tenant lockCurrent() {
+		jdbc.queryForList("select id from tenants where id = ? for update", TenantContext.require());
+		return current();
 	}
 
 	/** Creates a new office. Must be called inside {@code TenantContext} bound to {@code id}. */

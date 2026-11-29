@@ -34,6 +34,8 @@ export const Route = createFileRoute('/_app')({
   beforeLoad: async ({ context, location }) => {
     const me = await context.queryClient.ensureQueryData(meQuery)
     if (!me) throw redirect({ to: '/login', search: { redirect: location.href } })
+    // the platform operator administers offices only; the office screens are not for it
+    if (me.role === 'SUPER_ADMIN' && !location.pathname.startsWith('/platform')) throw redirect({ to: '/platform' })
     return { me }
   },
   component: AppLayout,
@@ -66,6 +68,7 @@ const NAV: NavItem[] = [
 ]
 
 const allowed = (item: NavItem, role: string) =>
+  (role !== 'SUPER_ADMIN' || !!item.operatorOnly) &&
   (!item.adminOnly || isOfficeAdmin(role as Parameters<typeof isOfficeAdmin>[0])) &&
   (!item.operatorOnly || role === 'SUPER_ADMIN')
 
@@ -123,9 +126,10 @@ function AppLayout() {
         <Outlet />
       </main>
 
-      {/* phone tab bar */}
+      {/* phone tab bar; the platform operator has one screen, reached from the account menu */}
       <nav
         aria-label="Ana menü"
+        hidden={me.role === 'SUPER_ADMIN'}
         className="fixed inset-x-0 bottom-0 z-10 flex border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
         {items

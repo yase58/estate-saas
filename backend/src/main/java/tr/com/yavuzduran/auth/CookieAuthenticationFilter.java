@@ -15,6 +15,7 @@ import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import tr.com.yavuzduran.tenant.TenantContext;
+import tr.com.yavuzduran.tenant.TenantStatus;
 
 /**
  * Authenticates a request from the access-token cookie and binds its tenant for the rest of the request
@@ -25,15 +26,19 @@ class CookieAuthenticationFilter extends OncePerRequestFilter {
 
 	private final TokenService tokens;
 
-	CookieAuthenticationFilter(TokenService tokens) {
+	private final TenantStatus offices;
+
+	CookieAuthenticationFilter(TokenService tokens, TenantStatus offices) {
 		this.tokens = tokens;
+		this.offices = offices;
 	}
 
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
 			throws ServletException, IOException {
 		CurrentUser user = AuthCookies.read(request, AuthCookies.ACCESS).map(this::verify).orElse(null);
-		if (user == null) {
+		// a closed office is out at once, whatever its tokens say
+		if (user == null || !offices.isActive(user.tenantId())) {
 			chain.doFilter(request, response);
 			return;
 		}

@@ -117,10 +117,16 @@ public class UserService {
 
 	/** Plan limit on active users (#15); the platform operator does not count. */
 	private void checkUserQuota() {
-		Integer max = tenants.current().getMaxUsers();
+		Integer max = tenants.lockCurrent().getMaxUsers();
 		if (max != null && users.countByActiveTrueAndRoleNot(Role.SUPER_ADMIN) >= max) {
 			throw new BadRequestException("Paketinizdeki kullanıcı sayısı doldu (en fazla " + max + ")");
 		}
+	}
+
+	/** Active users of the office (the platform operator never counts). */
+	@Transactional(readOnly = true)
+	public long countActive() {
+		return users.countByActiveTrueAndRoleNot(Role.SUPER_ADMIN);
 	}
 
 }

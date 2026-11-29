@@ -70,9 +70,23 @@ class PlatformTest {
 		mvc.perform(get("/platform/offices").cookie(agent.accessCookie())).andExpect(status().isForbidden());
 		mvc.perform(get("/platform/offices/" + officeAdmin.tenantId() + "/users").cookie(officeAdmin.accessCookie()))
 			.andExpect(status().isForbidden());
+		mvc.perform(post("/platform/offices").with(xsrf())
+			.cookie(officeAdmin.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"office\":{\"name\":\"X\",\"active\":true,\"plan\":\"PRO\"},\"adminEmail\":\"x@x.local\","
+					+ "\"adminName\":\"X\"}"))
+			.andExpect(status().isForbidden());
 		mvc.perform(get("/platform/offices").cookie(operator.accessCookie()))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$[*].name", hasItem("Müşteri Ofis")));
+		// the operator administers offices but never works with an office's data or staff directly
+		for (String path : new String[] { "/customers", "/users", "/listings", "/tasks/agenda", "/office/usage" }) {
+			mvc.perform(get(path).cookie(operator.accessCookie())).andExpect(status().isForbidden());
+		}
+		// an office's usage is its own
+		mvc.perform(get("/office/usage").cookie(officeAdmin.accessCookie()))
+			.andExpect(jsonPath("$.id").value(officeAdmin.tenantId().toString()))
+			.andExpect(jsonPath("$.name").value("Müşteri Ofis"));
 	}
 
 	@Test
@@ -119,6 +133,8 @@ class PlatformTest {
 			.andExpect(jsonPath("$.active").value(false));
 		assertThatThrownBy(() -> fixtures.login(officeAdmin.email(), Fixtures.PASSWORD))
 			.hasMessageContaining("401");
+		// tokens issued before closing stop working at once
+		mvc.perform(get("/customers").cookie(officeAdmin.accessCookie())).andExpect(status().isUnauthorized());
 		// the operator cannot lock themself out
 		mvc.perform(put("/platform/offices/" + operator.tenantId()).with(xsrf())
 			.cookie(operator.accessCookie())

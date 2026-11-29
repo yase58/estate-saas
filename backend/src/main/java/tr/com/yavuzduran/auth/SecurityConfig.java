@@ -3,6 +3,9 @@ package tr.com.yavuzduran.auth;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authorization.AuthenticatedAuthorizationManager;
+import org.springframework.security.authorization.AuthorityAuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -13,6 +16,8 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+
+import tr.com.yavuzduran.tenant.TenantStatus;
 
 @Configuration(proxyBeanMethods = false)
 @EnableMethodSecurity
@@ -31,7 +36,7 @@ class SecurityConfig {
 	}
 
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http, TokenService tokens,
+	SecurityFilterChain securityFilterChain(HttpSecurity http, TokenService tokens, TenantStatus offices,
 			CookieCsrfTokenRepository csrfTokens) {
 		// spa() installs its own repository, so ours must be set after it
 		// No token rotation: every cookie-authenticated request looks like a new login to the session-management
@@ -49,9 +54,14 @@ class SecurityConfig {
 				.requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
 				.requestMatchers("/v3/api-docs", "/v3/api-docs/**").permitAll()
 				.requestMatchers("/error").permitAll()
-				.anyRequest().authenticated())
+				.requestMatchers("/auth/**").authenticated()
+				.requestMatchers("/platform/**").hasRole("SUPER_ADMIN")
+				// the platform operator administers offices; it never works with an office's business data
+				.anyRequest()
+				.access(AuthorizationManagers.allOf(AuthenticatedAuthorizationManager.authenticated(),
+						AuthorizationManagers.not(AuthorityAuthorizationManager.hasRole("SUPER_ADMIN")))))
 			.exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
-			.addFilterBefore(new CookieAuthenticationFilter(tokens), UsernamePasswordAuthenticationFilter.class);
+			.addFilterBefore(new CookieAuthenticationFilter(tokens, offices), UsernamePasswordAuthenticationFilter.class);
 		return http.build();
 	}
 

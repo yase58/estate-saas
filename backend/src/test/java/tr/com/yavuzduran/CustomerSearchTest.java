@@ -241,11 +241,11 @@ class CustomerSearchTest {
 	}
 
 	@Test
-	void platformOperatorOnlySeesTheTenantOfItsToken() throws Exception {
+	void platformOperatorNeverReachesBusinessData() throws Exception {
 		var operator = fixtures.user(fixtures.office("Platform"), Role.SUPER_ADMIN);
 		mvc.perform(get("/customers").param("q", "mehmet").cookie(operator.accessCookie()))
-			.andExpect(jsonPath("$.total").value(0));
-		mvc.perform(get("/customers/tags").cookie(operator.accessCookie())).andExpect(jsonPath("$").isEmpty());
+			.andExpect(status().isForbidden());
+		mvc.perform(get("/customers/tags").cookie(operator.accessCookie())).andExpect(status().isForbidden());
 	}
 
 }

@@ -48,13 +48,26 @@ class TenantBootstrap implements ApplicationRunner {
 				|| tenants.platformAdminExists()) {
 			return;
 		}
-		UUID founding = tenants.foundingTenant();
-		if (founding == null) {
+		if (settings.platformAdminPassword().length() < 8) {
+			log.error("APP_BOOTSTRAP_PLATFORM_ADMIN_PASSWORD must have at least 8 characters; operator not created");
 			return;
 		}
-		TenantContext.run(founding, () -> tx.executeWithoutResult(s -> users.createPlatformAdmin(
-				settings.platformAdminEmail(), settings.platformAdminName(), settings.platformAdminPassword())));
-		log.info("Created platform operator {}", settings.platformAdminEmail());
+		UUID existing = tenants.platformTenant();
+		UUID platform = existing != null ? existing : TenantService.newTenantId();
+		try {
+			TenantContext.run(platform, () -> tx.executeWithoutResult(s -> {
+				if (existing == null) {
+					tenants.createPlatform(platform);
+				}
+				users.createPlatformAdmin(settings.platformAdminEmail(), settings.platformAdminName(),
+						settings.platformAdminPassword());
+			}));
+			log.info("Created platform operator {}", settings.platformAdminEmail());
+		}
+		catch (RuntimeException ex) {
+			// e.g. the email already belongs to an office user: the app still starts, the operator is missing
+			log.error("Could not create the platform operator {}", settings.platformAdminEmail(), ex);
+		}
 	}
 
 	private void createFirstOffice() {

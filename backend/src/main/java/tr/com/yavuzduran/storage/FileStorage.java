@@ -60,20 +60,27 @@ public class FileStorage {
 		if (!Files.isDirectory(dir)) {
 			return 0;
 		}
-		try (var files = Files.walk(dir)) {
-			return files.filter(Files::isRegularFile).mapToLong(f -> {
-				try {
-					return Files.size(f);
+		long[] total = { 0 };
+		try {
+			// files that vanish mid-walk (temp files of parallel uploads) are skipped, never an error
+			Files.walkFileTree(dir, new java.nio.file.SimpleFileVisitor<>() {
+				@Override
+				public java.nio.file.FileVisitResult visitFile(Path file,
+						java.nio.file.attribute.BasicFileAttributes attrs) {
+					total[0] += attrs.size();
+					return java.nio.file.FileVisitResult.CONTINUE;
 				}
-				catch (IOException ex) {
-					return 0;
+
+				@Override
+				public java.nio.file.FileVisitResult visitFileFailed(Path file, IOException ex) {
+					return java.nio.file.FileVisitResult.CONTINUE;
 				}
-			}).sum();
+			});
 		}
-		catch (IOException | UncheckedIOException ex) {
-			throw new UncheckedIOException("Could not measure storage of " + tenant,
-					ex instanceof IOException io ? io : ((UncheckedIOException) ex).getCause());
+		catch (IOException ex) {
+			throw new UncheckedIOException("Could not measure storage of " + tenant, ex);
 		}
+		return total[0];
 	}
 
 	/** The new file (already counted on disk as a temp file) must fit in the plan's storage. */

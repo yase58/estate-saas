@@ -17,6 +17,10 @@ public class Tenant extends BaseEntity {
 	@Column(nullable = false)
 	private boolean active = true;
 
+	/** The platform operator's own office (V16); never a customer office. */
+	@Column(nullable = false, updatable = false)
+	private boolean platform;
+
 	@Column(nullable = false)
 	private String plan = "STANDARD";
 
@@ -44,6 +48,14 @@ public class Tenant extends BaseEntity {
 
 	public void rename(String name) {
 		this.name = name;
+	}
+
+	public boolean isPlatform() {
+		return platform;
+	}
+
+	void markPlatform() {
+		this.platform = true;
 	}
 
 	public boolean isActive() {

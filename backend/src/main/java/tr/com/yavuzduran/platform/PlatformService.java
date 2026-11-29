@@ -48,8 +48,15 @@ class PlatformService {
 
 	private final TransactionTemplate tx;
 
+	private final tr.com.yavuzduran.stt.MeteredTranscriber transcriber;
+
+	private final tr.com.yavuzduran.tenant.TenantStatus status;
+
 	PlatformService(JdbcTemplate jdbc, TenantService tenants, UserService users, AuthService auth, FileStorage storage,
-			TransactionTemplate tx) {
+			TransactionTemplate tx, tr.com.yavuzduran.stt.MeteredTranscriber transcriber,
+			tr.com.yavuzduran.tenant.TenantStatus status) {
+		this.transcriber = transcriber;
+		this.status = status;
 		this.jdbc = jdbc;
 		this.tenants = tenants;
 		this.users = users;
@@ -79,9 +86,19 @@ class PlatformService {
 		}, args);
 	}
 
-	/** The caller's own office (the definer function lists all; this filters to one id). */
+	/** The caller's own office, from RLS-scoped reads only (no cross-office function). */
 	OfficeResponse ownOffice(UUID tenantId) {
-		return office(tenantId);
+		var t = tenants.current();
+		return new OfficeResponse(t.getId(), t.getName(), t.isActive(), t.getPlan(), t.getMaxUsers(),
+				t.getMaxStorageMb(), t.getMaxSttMinutes(), t.getCreatedAt(), users.countActive(),
+				(transcriber.secondsThisMonth() + 59) / 60, (storage.usedBytes(tenantId) + 1024 * 1024 - 1) / (1024 * 1024));
+	}
+
+	/** The target must be a customer office: the platform office is not administered through this API. */
+	private void requireCustomerOffice() {
+		if (tenants.current().isPlatform()) {
+			throw new NotFoundException("Ofis bulunamadı");
+		}
 	}
 
 	InvitedUserResponse create(CreateOfficeRequest request) {
@@ -102,6 +119,7 @@ class PlatformService {
 			throw new BadRequestException("Platform yöneticisinin kendi ofisi kapatılamaz");
 		}
 		TenantContext.run(id, () -> tx.executeWithoutResult(s -> {
+			requireCustomerOffice();
 			var tenant = tenants.current();
 			boolean deactivated = tenant.isActive() && !o.active();
 			tenant.configure(o.name().strip(), o.active(), o.plan(), o.maxUsers(), o.maxStorageMb(), o.maxSttMinutes());
@@ -110,12 +128,13 @@ class PlatformService {
 				auth.revokeAllSessionsOfCurrentOffice();
 			}
 		}));
+		status.evict(id);
 		return office(id);
 	}
 
 	List<UserResponse> users(UUID officeId) {
 		return TenantContext.call(officeId, () -> tx.execute(s -> {
-			tenants.current();
+			requireCustomerOffice();
 			return users.list().stream().map(UserResponse::of).toList();
 		}));
 	}
@@ -123,7 +142,7 @@ class PlatformService {
 	InvitedUserResponse invite(UUID officeId, InviteRequest request) {
 		String password = temporaryPassword();
 		var user = TenantContext.call(officeId, () -> tx.execute(s -> {
-			tenants.current();
+			requireCustomerOffice();
 			return UserResponse.of(users.create(request.email(), request.fullName().strip(), request.role(), password));
 		}));
 		return new InvitedUserResponse(user, password);
@@ -131,12 +150,16 @@ class PlatformService {
 
 	UserResponse updateUser(UUID officeId, UUID userId, String fullName, Role role, boolean active) {
 		return TenantContext.call(officeId,
-				() -> tx.execute(s -> UserResponse.of(users.update(userId, fullName.strip(), role, active))));
+				() -> tx.execute(s -> {
+					requireCustomerOffice();
+					return UserResponse.of(users.update(userId, fullName.strip(), role, active));
+				}));
 	}
 
 	InvitedUserResponse resetPassword(UUID officeId, UUID userId) {
 		String password = temporaryPassword();
 		return TenantContext.call(officeId, () -> tx.execute(s -> {
+			requireCustomerOffice();
 			users.resetPassword(userId, password);
 			return new InvitedUserResponse(UserResponse.of(users.get(userId)), password);
 		}));
