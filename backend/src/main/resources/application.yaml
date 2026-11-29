@@ -70,6 +70,10 @@ jobrunr:
 app:
   timezone: Europe/Istanbul
   audio-retention-days: 90
+  secrets:
+    key: ${APP_SECRETS_KEY:}
+  whatsapp:
+    graph-url: ${APP_WHATSAPP_GRAPH_URL:https://graph.facebook.com/v23.0}
   push:
     vapid-public-key: ${APP_PUSH_VAPID_PUBLIC_KEY:}
     vapid-private-key: ${APP_PUSH_VAPID_PRIVATE_KEY:}

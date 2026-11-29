@@ -41,6 +41,7 @@ services:
       APP_BOOTSTRAP_PLATFORM_ADMIN_EMAIL: ${APP_BOOTSTRAP_PLATFORM_ADMIN_EMAIL:-}
       APP_BOOTSTRAP_PLATFORM_ADMIN_PASSWORD: ${APP_BOOTSTRAP_PLATFORM_ADMIN_PASSWORD:-}
       APP_STORAGE_DIR: /data/storage
+      APP_SECRETS_KEY: ${APP_SECRETS_KEY:-}
       # speech-to-text model; downloaded into the models volume on the first voice note (~550 MB)
       APP_STT_MODEL_PATH: /data/models/ggml-large-v3-turbo-q5_0.bin
       APP_STT_THREADS: ${APP_STT_THREADS:-6}

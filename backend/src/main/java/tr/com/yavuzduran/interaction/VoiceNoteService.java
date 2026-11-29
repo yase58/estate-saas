@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -174,12 +175,22 @@ public class VoiceNoteService {
 			}
 			if (imported > 0) {
 				customers.touchContact(user, customerId, last);
+			}
+			// live messages (#25) arrive one by one and need no summary in the description
+			if (imported > 0 && summaryLabel != null) {
 				var day = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy").withZone(blocks.zone());
 				customers.appendSystemBlock(customerId, blocks.block(summaryLabel, Instant.now(),
 						imported + " mesaj, " + day.format(first) + " – " + day.format(last)));
 			}
 			return new ExternalImportResult(imported, already, voice);
 		});
+	}
+
+	/** Whether a message with this identity is already in the customer's history (checked before costly work). */
+	@Transactional(readOnly = true)
+	public boolean alreadyImported(UUID customerId, String identity) {
+		return interactions.findExternalKeys(customerId)
+			.contains(key(new ExternalMessage(Instant.EPOCH, null, null, null, null, identity)));
 	}
 
 	private static String key(ExternalMessage m) {

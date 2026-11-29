@@ -43,7 +43,9 @@ class SecurityConfig {
 		// filter, so rotating would invalidate the token of concurrent requests from the SPA.
 		http.csrf(csrf -> csrf.spa()
 			.csrfTokenRepository(csrfTokens)
-			.sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()))
+			.sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy())
+			// Meta calls the webhook server to server; its signature is checked instead (WhatsAppWebhookController)
+			.ignoringRequestMatchers("/whatsapp/webhook/**"))
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.httpBasic(b -> b.disable())
 			.formLogin(f -> f.disable())
@@ -54,6 +56,8 @@ class SecurityConfig {
 				.requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
 				.requestMatchers("/v3/api-docs", "/v3/api-docs/**").permitAll()
 				.requestMatchers("/error").permitAll()
+				// called by calendar apps and Meta without a login: a secret link / a signed request (#25, #26)
+				.requestMatchers("/calendar/ics/**", "/whatsapp/webhook/**").permitAll()
 				.requestMatchers("/auth/**").authenticated()
 				.requestMatchers("/platform/**").hasRole("SUPER_ADMIN")
 				// the platform operator administers offices; it never works with an office's business data

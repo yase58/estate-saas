@@ -76,6 +76,20 @@ public class TaskService {
 		tasks.delete(visible(user, id));
 	}
 
+	/**
+	 * A user's open tasks due after {@code from}, for their calendar feed (#26). The feed is the user's own, so
+	 * this is the user's tasks whatever their role.
+	 */
+	@Transactional(readOnly = true)
+	public List<CalendarTask> calendar(UUID assignee, Instant from) {
+		var open = tasks.findTop1000ByAssigneeUserIdAndDoneAtIsNullAndDueAtAfterOrderByDueAt(assignee, from);
+		var names = customers.namesOf(open.stream().map(Task::getCustomerId).filter(java.util.Objects::nonNull).toList());
+		return open.stream()
+			.map(t -> new CalendarTask(t.getId(), t.getTitle(), t.getNotes(), t.getDueAt(), t.getUpdatedAt(),
+					t.getCustomerId(), t.getCustomerId() == null ? null : names.get(t.getCustomerId())))
+			.toList();
+	}
+
 	/** The caller's open tasks: overdue, today, tomorrow and the following week, by Istanbul calendar day. */
 	@Transactional(readOnly = true)
 	public AgendaResponse agenda(CurrentUser user) {

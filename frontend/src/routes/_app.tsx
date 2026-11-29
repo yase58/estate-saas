@@ -2,6 +2,7 @@ import { Link, Outlet, createFileRoute, redirect, useNavigate, useRouterState } 
 import { useQueryClient } from '@tanstack/react-query'
 import {
   Building2Icon,
+  CableIcon,
   BuildingIcon,
   CalendarCheckIcon,
   ChartColumnIcon,
@@ -46,7 +47,7 @@ export const Route = createFileRoute('/_app')({
 })
 
 type NavItem = {
-  to: '/customers' | '/note' | '/tasks' | '/matches' | '/listings' | '/inquiries' | '/projects' | '/pool' | '/reports' | '/team' | '/templates' | '/audit' | '/platform'
+  to: '/customers' | '/note' | '/tasks' | '/matches' | '/listings' | '/inquiries' | '/projects' | '/pool' | '/reports' | '/connections' | '/team' | '/templates' | '/audit' | '/platform'
   label: string
   icon: LucideIcon
   adminOnly?: boolean
@@ -68,6 +69,7 @@ const NAV: NavItem[] = [
   { to: '/projects', label: 'Projeler', icon: Building2Icon, portfolio: true },
   { to: '/pool', label: 'Ortak havuz', icon: NetworkIcon, portfolio: true },
   { to: '/reports', label: 'Raporlar', icon: ChartColumnIcon },
+  { to: '/connections', label: 'Bağlantılar', icon: CableIcon },
   { to: '/team', label: 'Ekip', icon: UsersIcon, adminOnly: true },
   { to: '/templates', label: 'Şablonlar', icon: FileTextIcon, adminOnly: true },
   { to: '/audit', label: 'Erişim kayıtları', icon: ScrollTextIcon, adminOnly: true },

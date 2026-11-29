@@ -13,6 +13,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAuditRouteImport } from './routes/_app/audit'
+import { Route as AppConnectionsRouteImport } from './routes/_app/connections'
 import { Route as AppMatchesRouteImport } from './routes/_app/matches'
 import { Route as AppNoteRouteImport } from './routes/_app/note'
 import { Route as AppPoolRouteImport } from './routes/_app/pool'
@@ -59,6 +60,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppAuditRoute = AppAuditRouteImport.update({
   id: '/audit',
   path: '/audit',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppConnectionsRoute = AppConnectionsRouteImport.update({
+  id: '/connections',
+  path: '/connections',
   getParentRoute: () => AppRoute,
 } as any)
 const AppMatchesRoute = AppMatchesRouteImport.update({
@@ -214,6 +220,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
   '/audit': typeof AppAuditRoute
+  '/connections': typeof AppConnectionsRoute
   '/matches': typeof AppMatchesRoute
   '/note': typeof AppNoteRoute
   '/pool': typeof AppPoolRoute
@@ -246,6 +253,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/audit': typeof AppAuditRoute
+  '/connections': typeof AppConnectionsRoute
   '/matches': typeof AppMatchesRoute
   '/note': typeof AppNoteRoute
   '/pool': typeof AppPoolRoute
@@ -281,6 +289,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/_app/audit': typeof AppAuditRoute
+  '/_app/connections': typeof AppConnectionsRoute
   '/_app/matches': typeof AppMatchesRoute
   '/_app/note': typeof AppNoteRoute
   '/_app/pool': typeof AppPoolRoute
@@ -317,6 +326,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/audit'
+    | '/connections'
     | '/matches'
     | '/note'
     | '/pool'
@@ -349,6 +359,7 @@ export interface FileRouteTypes {
   to:
     | '/login'
     | '/audit'
+    | '/connections'
     | '/matches'
     | '/note'
     | '/pool'
@@ -383,6 +394,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/login'
     | '/_app/audit'
+    | '/_app/connections'
     | '/_app/matches'
     | '/_app/note'
     | '/_app/pool'
@@ -447,6 +459,13 @@ declare module '@tanstack/react-router' {
       path: '/audit'
       fullPath: '/audit'
       preLoaderRoute: typeof AppAuditRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/connections': {
+      id: '/_app/connections'
+      path: '/connections'
+      fullPath: '/connections'
+      preLoaderRoute: typeof AppConnectionsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/matches': {
@@ -650,6 +669,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAuditRoute: typeof AppAuditRoute
+  AppConnectionsRoute: typeof AppConnectionsRoute
   AppMatchesRoute: typeof AppMatchesRoute
   AppNoteRoute: typeof AppNoteRoute
   AppPoolRoute: typeof AppPoolRoute
@@ -683,6 +703,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAuditRoute: AppAuditRoute,
+  AppConnectionsRoute: AppConnectionsRoute,
   AppMatchesRoute: AppMatchesRoute,
   AppNoteRoute: AppNoteRoute,
   AppPoolRoute: AppPoolRoute,

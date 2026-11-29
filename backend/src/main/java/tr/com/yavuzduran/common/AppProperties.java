@@ -16,7 +16,21 @@ public record AppProperties(
 		@DefaultValue Auth auth,
 		@DefaultValue Bootstrap bootstrap,
 		@DefaultValue("90") int audioRetentionDays,
-		@DefaultValue Push push) {
+		@DefaultValue Push push,
+		@DefaultValue Secrets secrets,
+		@DefaultValue WhatsApp whatsapp) {
+
+	/**
+	 * Encryption of stored third-party credentials (WhatsApp tokens, calendar feed links).
+	 *
+	 * @param key base64, 32 bytes (AES-256); without it a key is generated once and kept in the storage directory
+	 */
+	public record Secrets(String key) {
+	}
+
+	/** WhatsApp Business Cloud API (#25). @param graphUrl Graph API base, versioned */
+	public record WhatsApp(@DefaultValue("https://graph.facebook.com/v23.0") String graphUrl) {
+	}
 
 	/**
 	 * Web Push (#18). Without keys, a VAPID key pair is generated once and kept in the storage directory.

@@ -174,6 +174,75 @@
         "tags" : [ "briefing-controller" ]
       }
     },
+    "/calendar/feed" : {
+      "delete" : {
+        "operationId" : "revoke",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "calendar-controller" ]
+      },
+      "get" : {
+        "operationId" : "feed",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CalendarFeedResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "calendar-controller" ]
+      },
+      "post" : {
+        "operationId" : "renew",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CalendarFeedResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "calendar-controller" ]
+      }
+    },
+    "/calendar/ics/{file}" : {
+      "get" : {
+        "operationId" : "ics",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "file",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "calendar-controller" ]
+      }
+    },
     "/customers" : {
       "get" : {
         "operationId" : "list_5",
@@ -3368,6 +3437,132 @@
         "tags" : [ "user-controller" ]
       }
     },
+    "/whatsapp/connection" : {
+      "delete" : {
+        "operationId" : "disconnect",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "whats-app-controller" ]
+      },
+      "get" : {
+        "operationId" : "connection",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppConnectionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "whats-app-controller" ]
+      },
+      "put" : {
+        "operationId" : "connect",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WhatsAppConnectRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppConnectionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "whats-app-controller" ]
+      }
+    },
+    "/whatsapp/webhook/{id}" : {
+      "get" : {
+        "operationId" : "verify",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "hub.mode",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "hub.verify_token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "hub.challenge",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "whats-app-controller" ]
+      },
+      "post" : {
+        "operationId" : "receive",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Hub-Signature-256",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "whats-app-controller" ]
+      }
+    },
     "/{subject}/{subjectId}/voice-notes" : {
       "get" : {
         "operationId" : "list",
@@ -3730,6 +3925,19 @@
           }
         },
         "required" : [ "cooling", "coolingAfterDays", "coolingTotal", "date", "empty", "newMatchTotal", "newMatches", "newPoolMatches", "overdue", "today" ]
+      },
+      "CalendarFeedResponse" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "path" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "path" ]
       },
       "Candidate" : {
         "type" : "object",
@@ -5839,6 +6047,55 @@
           }
         },
         "required" : [ "authorUserId", "createdAt", "hasAudio", "id", "transcript", "transcriptError", "transcriptStatus" ]
+      },
+      "WhatsAppConnectRequest" : {
+        "type" : "object",
+        "properties" : {
+          "accessToken" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "appSecret" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "phoneNumberId" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^\\s*[0-9]{5,30}\\s*$"
+          }
+        },
+        "required" : [ "accessToken", "appSecret", "phoneNumberId" ]
+      },
+      "WhatsAppConnectionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "connected" : {
+            "type" : "boolean"
+          },
+          "displayPhone" : {
+            "type" : [ "string", "null" ]
+          },
+          "lastError" : {
+            "type" : [ "string", "null" ]
+          },
+          "lastEventAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "phoneNumberId" : {
+            "type" : [ "string", "null" ]
+          },
+          "verifyToken" : {
+            "type" : [ "string", "null" ]
+          },
+          "webhookPath" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "connected", "displayPhone", "lastError", "lastEventAt", "phoneNumberId", "verifyToken", "webhookPath" ]
       },
       "WhatsAppImportResponse" : {
         "type" : "object",
