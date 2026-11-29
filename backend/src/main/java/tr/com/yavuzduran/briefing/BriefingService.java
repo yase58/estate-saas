@@ -77,8 +77,8 @@ public class BriefingService {
 		var agenda = tasks.agenda(user);
 		int days = tenants.current().getCoolingAlertDays();
 		Instant now = clock.instant();
-		var cooling = customers.cooling(user, now.minus(Duration.ofDays(days)))
-			.stream()
+		var allCooling = customers.cooling(user, now.minus(Duration.ofDays(days)));
+		var cooling = allCooling.stream()
 			.limit(MAX_ITEMS)
 			.map(c -> {
 				Instant since = c.getLastContactAt() != null ? c.getLastContactAt() : c.getCreatedAt();
@@ -89,15 +89,14 @@ public class BriefingService {
 		var newMatches = matches.list(user, new MatchFilter(null, null, null, null, null, null, MatchStatus.NEW))
 			.stream()
 			.filter(m -> user.isOfficeAdmin() ? true : m.agentUserId().equals(user.userId()))
-			.limit(MAX_ITEMS)
 			.toList();
 		var pool = poolMatches.newSince(user, now.minus(Duration.ofDays(1)))
 			.stream()
 			.filter(m -> m.agentUserId().equals(user.userId()) || user.isOfficeAdmin())
-			.limit(MAX_ITEMS)
 			.toList();
-		return new BriefingResponse(agenda.today(), agenda.todayTasks(), agenda.overdue(), cooling, days, newMatches,
-				pool);
+		return new BriefingResponse(agenda.today(), agenda.todayTasks(), agenda.overdue(), cooling, days,
+				allCooling.size(), newMatches.stream().limit(MAX_ITEMS).toList(), pool.stream().limit(MAX_ITEMS).toList(),
+				newMatches.size() + pool.size());
 	}
 
 	@Recurring(id = "morning-briefing", cron = "0 8 * * *", zoneId = "Europe/Istanbul")
@@ -140,12 +139,11 @@ public class BriefingService {
 		if (!b.overdue().isEmpty()) {
 			parts.add(b.overdue().size() + " geciken");
 		}
-		if (!b.cooling().isEmpty()) {
-			parts.add(b.cooling().size() + " soğuyan müşteri");
+		if (b.coolingTotal() > 0) {
+			parts.add(b.coolingTotal() + " soğuyan müşteri");
 		}
-		int matchCount = b.newMatches().size() + b.newPoolMatches().size();
-		if (matchCount > 0) {
-			parts.add(matchCount + " yeni eşleşme");
+		if (b.newMatchTotal() > 0) {
+			parts.add(b.newMatchTotal() + " yeni eşleşme");
 		}
 		return String.join(", ", parts) + ".";
 	}

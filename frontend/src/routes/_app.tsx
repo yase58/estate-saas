@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { api } from '@/api/client'
+import { disablePush, pushSupported } from '@/features/briefing/push'
 import { isOfficeAdmin, meQuery, roleLabel, useMe } from '@/features/auth/session'
 import { Wordmark } from '@/components/brand'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -162,6 +163,8 @@ function UserMenu({ compact = false }: { compact?: boolean }) {
   const menuItems = NAV.filter((item) => !item.tab && !item.portfolio && allowed(item, me.role))
 
   async function logout() {
+    // the next person on this device must not get this user's notices
+    if (pushSupported()) await disablePush().catch(() => undefined)
     await api.POST('/auth/logout')
     queryClient.clear()
     queryClient.setQueryData(meQuery.queryKey, null)

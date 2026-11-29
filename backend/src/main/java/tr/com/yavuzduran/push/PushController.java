@@ -45,7 +45,7 @@ class PushController {
 	/** Sends a test notice to the caller's own browsers. */
 	@PostMapping("/test")
 	PushStatusResponse test(@AuthenticationPrincipal CurrentUser user) {
-		push.notify(user.userId(), "Bildirimler açık", "Sabah özetiniz her gün 08:00'de gelir.", "/tasks");
+		push.test(user);
 		return push.status(user);
 	}
 

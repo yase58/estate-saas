@@ -10,6 +10,8 @@ interface PushSubscriptionRepository extends JpaRepository<PushSubscription, UUI
 
 	List<PushSubscription> findByUserId(UUID userId);
 
+	List<PushSubscription> findByUserIdOrderByCreatedAtDesc(UUID userId);
+
 	Optional<PushSubscription> findByEndpoint(String endpoint);
 
 }

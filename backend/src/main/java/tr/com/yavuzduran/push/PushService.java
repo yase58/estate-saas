@@ -1,5 +1,6 @@
 package tr.com.yavuzduran.push;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -8,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import tr.com.yavuzduran.auth.CurrentUser;
+import tr.com.yavuzduran.common.BadRequestException;
 import tr.com.yavuzduran.push.dto.PushStatusResponse;
 import tr.com.yavuzduran.push.dto.PushSubscriptionRequest;
 
@@ -23,7 +25,19 @@ public class PushService {
 
 	private final VapidKeys keys;
 
-	PushService(PushSubscriptionRepository subscriptions, WebPushSender sender, VapidKeys keys) {
+	static final int MAX_DEVICES = 5;
+
+	private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+	private final org.springframework.transaction.support.TransactionTemplate tx;
+
+	private final java.util.Map<UUID, Instant> lastTest = new java.util.concurrent.ConcurrentHashMap<>();
+
+	PushService(PushSubscriptionRepository subscriptions, WebPushSender sender, VapidKeys keys,
+			org.springframework.jdbc.core.JdbcTemplate jdbc,
+			org.springframework.transaction.support.TransactionTemplate tx) {
+		this.jdbc = jdbc;
+		this.tx = tx;
 		this.subscriptions = subscriptions;
 		this.sender = sender;
 		this.keys = keys;
@@ -34,13 +48,20 @@ public class PushService {
 		return new PushStatusResponse(keys.publicKeyBase64(), subscriptions.findByUserId(user.userId()).size());
 	}
 
-	/** A browser endpoint belongs to whoever subscribed last on it (shared office tablets change hands). */
+	/** A browser endpoint belongs to whoever subscribed last on it, in any office (V21). */
 	@Transactional
 	public PushStatusResponse subscribe(CurrentUser user, PushSubscriptionRequest request) {
+		if (!WebPushSender.knownPushService(request.endpoint())) {
+			throw new BadRequestException("Bu tarayıcının bildirim servisi desteklenmiyor");
+		}
+		jdbc.queryForList("select app_claim_push_endpoint(?)", request.endpoint());
 		subscriptions.findByEndpoint(request.endpoint())
 			.ifPresentOrElse(s -> s.renew(user.userId(), request.p256dh(), request.auth()),
 					() -> subscriptions.save(new PushSubscription(user.userId(), request.endpoint(), request.p256dh(),
 							request.auth())));
+		// a handful of devices per user; the oldest goes
+		var mine = subscriptions.findByUserIdOrderByCreatedAtDesc(user.userId());
+		mine.stream().skip(MAX_DEVICES).forEach(subscriptions::delete);
 		return status(user);
 	}
 
@@ -53,25 +74,46 @@ public class PushService {
 	}
 
 	public boolean hasDevices(UUID userId) {
-		return !subscriptions.findByUserId(userId).isEmpty();
+		return tx.execute(s -> !subscriptions.findByUserId(userId).isEmpty());
+	}
+
+	/** At most one test notice a minute per user. */
+	public void test(CurrentUser user) {
+		Instant now = Instant.now();
+		Instant last = lastTest.get(user.userId());
+		if (last != null && last.isAfter(now.minusSeconds(60))) {
+			return;
+		}
+		lastTest.put(user.userId(), now);
+		notify(user.userId(), "Bildirimler açık", "Sabah özetiniz her gün 08:00'de gelir.", "/tasks");
 	}
 
 	/**
 	 * Sends to every browser of a user in the current office; returns how many got it. Must run in the user's
-	 * tenant. Dead subscriptions are removed.
+	 * tenant. The HTTP calls run outside any transaction; dead subscriptions are removed afterwards.
 	 */
-	@Transactional
 	public int notify(UUID userId, String title, String body, String url) {
 		String json = "{\"title\":" + quote(title) + ",\"body\":" + quote(body) + ",\"url\":" + quote(url) + "}";
+		var targets = tx.execute(s -> subscriptions.findByUserId(userId)
+			.stream()
+			.map(p -> new Target(p.getId(), p.getEndpoint(), p.getP256dh(), p.getAuth()))
+			.toList());
 		int sent = 0;
-		for (var s : subscriptions.findByUserId(userId)) {
-			switch (sender.send(s.getEndpoint(), s.getP256dh(), s.getAuth(), json)) {
+		var gone = new java.util.ArrayList<UUID>();
+		for (var t : targets) {
+			switch (sender.send(t.endpoint(), t.p256dh(), t.auth(), json)) {
 				case SENT -> sent++;
-				case GONE -> subscriptions.delete(s);
+				case GONE -> gone.add(t.id());
 				case FAILED -> log.info("Push to a browser of user {} failed; kept for the next try", userId);
 			}
 		}
+		if (!gone.isEmpty()) {
+			tx.executeWithoutResult(s -> subscriptions.deleteAllById(gone));
+		}
 		return sent;
+	}
+
+	private record Target(UUID id, String endpoint, String p256dh, String auth) {
 	}
 
 	static String quote(String s) {

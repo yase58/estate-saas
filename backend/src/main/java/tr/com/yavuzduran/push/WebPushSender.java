@@ -26,23 +26,37 @@ class WebPushSender {
 
 	private final String subject;
 
-	private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+	private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
 	WebPushSender(VapidKeys keys, AppProperties properties) {
 		this.keys = keys;
 		this.subject = properties.push().subject();
 	}
 
+	/** Push services of the browsers that can install the PWA; the server never posts anywhere else. */
+	static boolean knownPushService(String endpoint) {
+		try {
+			URI uri = URI.create(endpoint);
+			String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(java.util.Locale.ROOT);
+			return "https".equals(uri.getScheme()) && uri.getPort() == -1 && uri.getUserInfo() == null
+					&& (host.equals("fcm.googleapis.com") || host.equals("updates.push.services.mozilla.com")
+							|| host.endsWith(".push.apple.com") || host.endsWith(".notify.windows.com"));
+		}
+		catch (IllegalArgumentException ex) {
+			return false;
+		}
+	}
+
 	Outcome send(String endpoint, String p256dh, String auth, String json) {
 		try {
 			URI uri = URI.create(endpoint);
-			if (!"https".equals(uri.getScheme())) {
+			if (!knownPushService(endpoint)) {
 				return Outcome.GONE;
 			}
 			byte[] body = WebPushCrypto.encrypt(json.getBytes(StandardCharsets.UTF_8), VapidKeys.B64D.decode(p256dh),
 					VapidKeys.B64D.decode(auth));
 			var request = HttpRequest.newBuilder(uri)
-				.timeout(Duration.ofSeconds(15))
+				.timeout(Duration.ofSeconds(8))
 				.header("TTL", "43200")
 				.header("Urgency", "normal")
 				.header("Content-Encoding", "aes128gcm")

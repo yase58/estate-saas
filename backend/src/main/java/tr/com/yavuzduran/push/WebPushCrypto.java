@@ -48,7 +48,8 @@ final class WebPushCrypto {
 		byte[] cek = hkdf(salt, ikm, concat("Content-Encoding: aes128gcm".getBytes(StandardCharsets.US_ASCII), new byte[] { 0 }), 16);
 		byte[] nonce = hkdf(salt, ikm, concat("Content-Encoding: nonce".getBytes(StandardCharsets.US_ASCII), new byte[] { 0 }), 12);
 
-		if (plaintext.length + 1 + 16 > RECORD_SIZE) {
+		// the whole body (86-byte header, content, delimiter, 16-byte tag) must fit in 4096 bytes
+		if (plaintext.length > 3993) {
 			throw new GeneralSecurityException("Push message too long");
 		}
 		// a single (last) record: content followed by the 0x02 delimiter, no padding

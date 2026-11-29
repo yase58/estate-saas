@@ -5,6 +5,44 @@
     "version" : "v1"
   },
   "paths" : {
+    "/audit" : {
+      "get" : {
+        "operationId" : "list_9",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "action",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "EXPORT", "CUSTOMER_DELETED", "CUSTOMERS_MERGED", "CONTACTS_IMPORTED", "CHAT_IMPORTED", "CONTACT_SHARED", "USER_CREATED", "USER_CHANGED", "PASSWORD_RESET", "OFFICE_CHANGED" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "before",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AuditEventResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "audit-controller" ]
+      }
+    },
     "/auth/csrf" : {
       "get" : {
         "operationId" : "csrf",
@@ -776,6 +814,132 @@
           }
         },
         "tags" : [ "customer-controller" ]
+      }
+    },
+    "/exports/customers" : {
+      "get" : {
+        "operationId" : "customers",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "format",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "XLSX",
+            "enum" : [ "CSV", "XLSX" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "temperature",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "COLD", "WARM", "HOT", "POSITIVE", "PASSIVE" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "tag",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "export-controller" ]
+      }
+    },
+    "/exports/inquiries" : {
+      "get" : {
+        "operationId" : "inquiries_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "format",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "XLSX",
+            "enum" : [ "CSV", "XLSX" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "CLOSED" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "export-controller" ]
+      }
+    },
+    "/exports/listings" : {
+      "get" : {
+        "operationId" : "listings_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "format",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "XLSX",
+            "enum" : [ "CSV", "XLSX" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "ACTIVE", "PASSIVE", "CLOSED" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "dealType",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "SALE", "RENT" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "export-controller" ]
       }
     },
     "/imports/contacts" : {
@@ -3363,6 +3527,37 @@
         },
         "required" : [ "later", "overdue", "today", "todayTasks", "tomorrow" ]
       },
+      "AuditEventResponse" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : "string",
+            "enum" : [ "EXPORT", "CUSTOMER_DELETED", "CUSTOMERS_MERGED", "CONTACTS_IMPORTED", "CHAT_IMPORTED", "CONTACT_SHARED", "USER_CREATED", "USER_CHANGED", "PASSWORD_RESET", "OFFICE_CHANGED" ]
+          },
+          "actorLabel" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "subjectId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "subjectType" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "action", "actorLabel", "createdAt", "detail", "id", "subjectId", "subjectType" ]
+      },
       "BriefingResponse" : {
         "type" : "object",
         "properties" : {
@@ -3376,12 +3571,20 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "coolingTotal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "date" : {
             "type" : "string",
             "format" : "date"
           },
           "empty" : {
             "type" : "boolean"
+          },
+          "newMatchTotal" : {
+            "type" : "integer",
+            "format" : "int32"
           },
           "newMatches" : {
             "type" : "array",
@@ -3408,7 +3611,7 @@
             }
           }
         },
-        "required" : [ "cooling", "coolingAfterDays", "date", "empty", "newMatches", "newPoolMatches", "overdue", "today" ]
+        "required" : [ "cooling", "coolingAfterDays", "coolingTotal", "date", "empty", "newMatchTotal", "newMatches", "newPoolMatches", "overdue", "today" ]
       },
       "Candidate" : {
         "type" : "object",

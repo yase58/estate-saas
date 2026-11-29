@@ -24,8 +24,8 @@ export async function enablePush(publicKey: string): Promise<string | null> {
 }
 
 export async function disablePush() {
-  const registration = await navigator.serviceWorker.ready
-  const subscription = await registration.pushManager.getSubscription()
+  const registration = await navigator.serviceWorker.getRegistration()
+  const subscription = await registration?.pushManager.getSubscription()
   if (!subscription) return
   await api.DELETE('/push/subscriptions', { params: { query: { endpoint: subscription.endpoint } } })
   await subscription.unsubscribe()

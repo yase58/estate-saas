@@ -18,8 +18,8 @@ import { disablePush, enablePush, pushSupported, thisBrowserSubscribed } from '.
 export function BriefingCard() {
   const { data } = useQuery(briefingQuery)
   if (!data) return null
-  const matchCount = data.newMatches.length + data.newPoolMatches.length
-  if (!data.cooling.length && !matchCount) return <PushToggle />
+  const matchCount = data.newMatchTotal
+  if (!data.coolingTotal && !matchCount) return <PushToggle />
 
   return (
     <section className="flex flex-col gap-4 rounded-xl border bg-card p-4" aria-labelledby="briefing-title">
@@ -32,7 +32,8 @@ export function BriefingCard() {
       {data.cooling.length > 0 && (
         <div className="flex flex-col gap-2">
           <p className="text-sm text-muted-foreground">
-            {data.coolingAfterDays} günden uzun süredir aranmayan sıcak müşteriler
+            {data.coolingAfterDays} günden uzun süredir aranmayan {data.coolingTotal} sıcak müşteri
+            {data.coolingTotal > data.cooling.length && `, ilk ${data.cooling.length} tanesi`}
           </p>
           <ul className="flex flex-col divide-y">
             {data.cooling.map((c) => (

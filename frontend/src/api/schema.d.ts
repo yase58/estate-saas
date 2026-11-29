@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_9"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/csrf": {
         parameters: {
             query?: never;
@@ -317,6 +333,54 @@ export interface paths {
         };
         get?: never;
         put: operations["updateStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exports/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["customers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exports/inquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["inquiries_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exports/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listings_1"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1248,13 +1312,30 @@ export interface components {
             todayTasks: components["schemas"]["TaskResponse"][];
             tomorrow: components["schemas"]["TaskResponse"][];
         };
+        AuditEventResponse: {
+            /** @enum {string} */
+            action: "EXPORT" | "CUSTOMER_DELETED" | "CUSTOMERS_MERGED" | "CONTACTS_IMPORTED" | "CHAT_IMPORTED" | "CONTACT_SHARED" | "USER_CREATED" | "USER_CHANGED" | "PASSWORD_RESET" | "OFFICE_CHANGED";
+            actorLabel: string;
+            /** Format: date-time */
+            createdAt: string;
+            detail: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            subjectId: string | null;
+            subjectType: string | null;
+        };
         BriefingResponse: {
             cooling: components["schemas"]["CoolingCustomerResponse"][];
             /** Format: int32 */
             coolingAfterDays: number;
+            /** Format: int32 */
+            coolingTotal: number;
             /** Format: date */
             date: string;
             empty: boolean;
+            /** Format: int32 */
+            newMatchTotal: number;
             newMatches: components["schemas"]["MatchResponse"][];
             newPoolMatches: components["schemas"]["PoolMatchResponse"][];
             overdue: components["schemas"]["TaskResponse"][];
@@ -2022,6 +2103,29 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_9: {
+        parameters: {
+            query?: {
+                action?: "EXPORT" | "CUSTOMER_DELETED" | "CUSTOMERS_MERGED" | "CONTACTS_IMPORTED" | "CHAT_IMPORTED" | "CONTACT_SHARED" | "USER_CREATED" | "USER_CHANGED" | "PASSWORD_RESET" | "OFFICE_CHANGED";
+                before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuditEventResponse"][];
+                };
+            };
+        };
+    };
     csrf: {
         parameters: {
             query?: never;
@@ -2577,6 +2681,77 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CustomerResponse"];
+                };
+            };
+        };
+    };
+    customers: {
+        parameters: {
+            query?: {
+                format?: "CSV" | "XLSX";
+                temperature?: "COLD" | "WARM" | "HOT" | "POSITIVE" | "PASSIVE";
+                tag?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    inquiries_1: {
+        parameters: {
+            query?: {
+                format?: "CSV" | "XLSX";
+                status?: "OPEN" | "CLOSED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    listings_1: {
+        parameters: {
+            query?: {
+                format?: "CSV" | "XLSX";
+                status?: "ACTIVE" | "PASSIVE" | "CLOSED";
+                dealType?: "SALE" | "RENT";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };

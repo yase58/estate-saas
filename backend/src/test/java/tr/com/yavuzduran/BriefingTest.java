@@ -104,12 +104,17 @@ class BriefingTest {
 
 	@Test
 	void browsersSubscribeAndOnlyTheirUserRemovesThem() throws Exception {
-		String endpoint = "https://push.example.invalid/" + UUID.randomUUID();
+		String endpoint = "https://fcm.googleapis.com/fcm/send/" + UUID.randomUUID();
 		String body = "{\"endpoint\":\"" + endpoint + "\",\"p256dh\":\"" + "B".repeat(87) + "\",\"auth\":\"YWJjZGVmZ2hpamtsbW5vcA\"}";
 		mvc.perform(post("/push/subscriptions").with(xsrf())
 			.cookie(agent.accessCookie())
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(body.replace("https://", "http://"))).andExpect(status().isBadRequest());
+		// only real push services: no posting to internal addresses
+		mvc.perform(post("/push/subscriptions").with(xsrf())
+			.cookie(agent.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(body.replace("fcm.googleapis.com", "10.0.0.5:8443"))).andExpect(status().isBadRequest());
 		mvc.perform(post("/push/subscriptions").with(xsrf())
 			.cookie(agent.accessCookie())
 			.contentType(MediaType.APPLICATION_JSON)
@@ -122,6 +127,26 @@ class BriefingTest {
 		mvc.perform(get("/push").cookie(otherAgent.accessCookie())).andExpect(jsonPath("$.devices").value(0));
 		mvc.perform(delete("/push/subscriptions").param("endpoint", endpoint).with(xsrf())
 			.cookie(agent.accessCookie())).andExpect(jsonPath("$.devices").value(0));
+	}
+
+	@Test
+	void aDeviceBelongsToWhoeverSubscribedLastEvenInAnotherOffice() throws Exception {
+		String endpoint = "https://updates.push.services.mozilla.com/wpush/v2/" + UUID.randomUUID();
+		String body = "{\"endpoint\":\"" + endpoint + "\",\"p256dh\":\"" + "B".repeat(87) + "\",\"auth\":\"YWJjZGVmZ2hpamtsbW5vcA\"}";
+		var outsider = fixtures.user(fixtures.office("Başka Ofis"), Role.AGENT);
+		for (TestUser user : new TestUser[] { agent, otherAgent, outsider }) {
+			mvc.perform(post("/push/subscriptions").with(xsrf())
+				.cookie(user.accessCookie())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(body)).andExpect(jsonPath("$.devices").value(1));
+		}
+		mvc.perform(get("/push").cookie(agent.accessCookie())).andExpect(jsonPath("$.devices").value(0));
+		mvc.perform(get("/push").cookie(otherAgent.accessCookie())).andExpect(jsonPath("$.devices").value(0));
+		mvc.perform(get("/push").cookie(outsider.accessCookie())).andExpect(jsonPath("$.devices").value(1));
+		// and another office sees nothing of this office's morning
+		mvc.perform(get("/briefing").cookie(outsider.accessCookie()))
+			.andExpect(jsonPath("$.cooling").isEmpty())
+			.andExpect(jsonPath("$.coolingTotal").value(0));
 	}
 
 	private String customer(TestUser user, String name, String temperature) throws Exception {

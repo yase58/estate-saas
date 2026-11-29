@@ -118,6 +118,12 @@ class VapidKeys {
 		try {
 			Files.createDirectories(file.getParent());
 			Files.writeString(file, content, StandardCharsets.UTF_8);
+			try {
+				Files.setPosixFilePermissions(file, java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"));
+			}
+			catch (UnsupportedOperationException ex) {
+				// not a POSIX file system; the storage volume's own permissions apply
+			}
 		}
 		catch (IOException ex) {
 			throw new UncheckedIOException("Could not store VAPID keys", ex);
