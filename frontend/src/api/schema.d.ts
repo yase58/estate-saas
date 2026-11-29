@@ -1210,6 +1210,8 @@ export interface components {
             status: "OPEN" | "CLOSED";
             tradeIn?: boolean;
             urgencyNote?: string;
+            /** @enum {string} */
+            visibility?: "PRIVATE" | "POOL_MASKED" | "POOL_OPEN";
         };
         InquiryResponse: {
             /** Format: int32 */
@@ -1246,6 +1248,8 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             urgencyNote: string | null;
+            /** @enum {string} */
+            visibility: "PRIVATE" | "POOL_MASKED" | "POOL_OPEN";
         };
         InteractionRequest: {
             body: string;
@@ -1350,6 +1354,8 @@ export interface components {
             /** @enum {string} */
             status: "ACTIVE" | "PASSIVE" | "CLOSED";
             title: string;
+            /** @enum {string} */
+            visibility?: "PRIVATE" | "POOL_MASKED" | "POOL_OPEN";
         };
         ListingResponse: {
             address: string | null;
@@ -1395,6 +1401,8 @@ export interface components {
             title: string;
             /** Format: date-time */
             updatedAt: string;
+            /** @enum {string} */
+            visibility: "PRIVATE" | "POOL_MASKED" | "POOL_OPEN";
         };
         LocationNamesResponse: {
             district: string | null;

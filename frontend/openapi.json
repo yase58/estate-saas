@@ -1623,7 +1623,7 @@
     },
     "/matches" : {
       "get" : {
-        "operationId" : "list_7",
+        "operationId" : "list_8",
         "parameters" : [ {
           "in" : "query",
           "name" : "q",
@@ -1702,7 +1702,7 @@
     },
     "/matches/{id}/status" : {
       "put" : {
-        "operationId" : "changeStatus",
+        "operationId" : "changeStatus_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2105,6 +2105,276 @@
           }
         },
         "tags" : [ "platform-controller" ]
+      }
+    },
+    "/pool/contact-requests" : {
+      "get" : {
+        "operationId" : "contactRequests",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ContactRequestResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "pool-controller" ]
+      },
+      "post" : {
+        "operationId" : "requestContact",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ContactRequestCreate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContactRequestResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "pool-controller" ]
+      }
+    },
+    "/pool/contact-requests/{id}/answer" : {
+      "post" : {
+        "operationId" : "answer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ContactRequestAnswer"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContactRequestResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "pool-controller" ]
+      }
+    },
+    "/pool/inquiries" : {
+      "get" : {
+        "operationId" : "inquiries",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "dealType",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "SALE", "RENT" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "propertyType",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "APARTMENT", "VILLA", "DETACHED", "LAND", "COMMERCIAL" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "provinceId",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PoolInquiryResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "pool-controller" ]
+      }
+    },
+    "/pool/listings" : {
+      "get" : {
+        "operationId" : "listings",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "dealType",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "SALE", "RENT" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "propertyType",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "APARTMENT", "VILLA", "DETACHED", "LAND", "COMMERCIAL" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "provinceId",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PoolListingResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "pool-controller" ]
+      }
+    },
+    "/pool/listings/{id}" : {
+      "get" : {
+        "operationId" : "listing",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PoolListingResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "pool-controller" ]
+      }
+    },
+    "/pool/matches" : {
+      "get" : {
+        "operationId" : "list_7",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "inquiryId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PoolMatchResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "pool-match-controller" ]
+      }
+    },
+    "/pool/matches/{id}/status" : {
+      "put" : {
+        "operationId" : "changeStatus",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MatchStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PoolMatchResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "pool-match-controller" ]
       }
     },
     "/projects" : {
@@ -3091,6 +3361,96 @@
         },
         "required" : [ "email", "existingCustomerId", "existingName", "existingOwnerName", "index", "name", "phone", "problem", "rawPhone", "status" ]
       },
+      "ContactRequestAnswer" : {
+        "type" : "object",
+        "properties" : {
+          "accept" : {
+            "type" : "boolean"
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          }
+        }
+      },
+      "ContactRequestCreate" : {
+        "type" : "object",
+        "properties" : {
+          "message" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "subjectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "subjectType" : {
+            "type" : "string",
+            "enum" : [ "LISTING", "INQUIRY" ]
+          }
+        },
+        "required" : [ "subjectId", "subjectType" ]
+      },
+      "ContactRequestResponse" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "incoming" : {
+            "type" : "boolean"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "requesterEmail" : {
+            "type" : "string"
+          },
+          "requesterName" : {
+            "type" : "string"
+          },
+          "requesterOffice" : {
+            "type" : "string"
+          },
+          "respondedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "responderEmail" : {
+            "type" : [ "string", "null" ]
+          },
+          "responderName" : {
+            "type" : [ "string", "null" ]
+          },
+          "responderOffice" : {
+            "type" : [ "string", "null" ]
+          },
+          "responseNote" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "subjectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "subjectTitle" : {
+            "type" : "string"
+          },
+          "subjectType" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "id", "incoming", "message", "requesterEmail", "requesterName", "requesterOffice", "respondedAt", "responderEmail", "responderName", "responderOffice", "responseNote", "status", "subjectId", "subjectTitle", "subjectType" ]
+      },
       "CreateOfficeRequest" : {
         "type" : "object",
         "properties" : {
@@ -3442,6 +3802,10 @@
             "type" : "string",
             "maxLength" : 1000,
             "minLength" : 0
+          },
+          "visibility" : {
+            "type" : "string",
+            "enum" : [ "PRIVATE", "POOL_MASKED", "POOL_OPEN" ]
           }
         },
         "required" : [ "customerId", "dealType", "propertyType", "status" ]
@@ -3539,9 +3903,13 @@
           },
           "urgencyNote" : {
             "type" : [ "string", "null" ]
+          },
+          "visibility" : {
+            "type" : "string",
+            "enum" : [ "PRIVATE", "POOL_MASKED", "POOL_OPEN" ]
           }
         },
-        "required" : [ "areaMax", "areaMin", "budgetMax", "budgetMin", "createdAt", "customerId", "customerName", "dealType", "description", "districtIds", "id", "locationText", "mortgage", "neighbourhoodIds", "ownerName", "ownerUserId", "propertyType", "provinceId", "roomTypes", "status", "tradeIn", "updatedAt", "urgencyNote" ]
+        "required" : [ "areaMax", "areaMin", "budgetMax", "budgetMin", "createdAt", "customerId", "customerName", "dealType", "description", "districtIds", "id", "locationText", "mortgage", "neighbourhoodIds", "ownerName", "ownerUserId", "propertyType", "provinceId", "roomTypes", "status", "tradeIn", "updatedAt", "urgencyNote", "visibility" ]
       },
       "InteractionRequest" : {
         "type" : "object",
@@ -3837,6 +4205,10 @@
             "type" : "string",
             "maxLength" : 160,
             "minLength" : 0
+          },
+          "visibility" : {
+            "type" : "string",
+            "enum" : [ "PRIVATE", "POOL_MASKED", "POOL_OPEN" ]
           }
         },
         "required" : [ "dealType", "propertyType", "status", "title" ]
@@ -3951,9 +4323,13 @@
           "updatedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "visibility" : {
+            "type" : "string",
+            "enum" : [ "PRIVATE", "POOL_MASKED", "POOL_OPEN" ]
           }
         },
-        "required" : [ "address", "areaGross", "areaNet", "buildingAge", "canEdit", "contactName", "contactPhone", "createdAt", "dealType", "deedStatus", "description", "districtId", "facades", "floor", "id", "images", "location", "mortgageEligible", "neighbourhoodId", "ownerName", "ownerUserId", "price", "propertyType", "provinceId", "roomType", "source", "status", "title", "updatedAt" ]
+        "required" : [ "address", "areaGross", "areaNet", "buildingAge", "canEdit", "contactName", "contactPhone", "createdAt", "dealType", "deedStatus", "description", "districtId", "facades", "floor", "id", "images", "location", "mortgageEligible", "neighbourhoodId", "ownerName", "ownerUserId", "price", "propertyType", "provinceId", "roomType", "source", "status", "title", "updatedAt", "visibility" ]
       },
       "LocationNamesResponse" : {
         "type" : "object",
@@ -4302,6 +4678,198 @@
           }
         },
         "required" : [ "body", "id", "name" ]
+      },
+      "PoolInquiryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "agentEmail" : {
+            "type" : [ "string", "null" ]
+          },
+          "agentName" : {
+            "type" : [ "string", "null" ]
+          },
+          "areaMax" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "areaMin" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "budgetMax" : {
+            "type" : [ "number", "null" ]
+          },
+          "budgetMin" : {
+            "type" : [ "number", "null" ]
+          },
+          "contactRequest" : {
+            "type" : [ "string", "null" ]
+          },
+          "dealType" : {
+            "type" : "string",
+            "enum" : [ "SALE", "RENT" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "locationText" : {
+            "type" : "string"
+          },
+          "mortgage" : {
+            "type" : "boolean"
+          },
+          "officeName" : {
+            "type" : [ "string", "null" ]
+          },
+          "propertyType" : {
+            "type" : "string",
+            "enum" : [ "APARTMENT", "VILLA", "DETACHED", "LAND", "COMMERCIAL" ]
+          },
+          "roomTypes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "visibility" : {
+            "type" : "string",
+            "enum" : [ "PRIVATE", "POOL_MASKED", "POOL_OPEN" ]
+          }
+        },
+        "required" : [ "agentEmail", "agentName", "areaMax", "areaMin", "budgetMax", "budgetMin", "contactRequest", "dealType", "id", "locationText", "mortgage", "officeName", "propertyType", "roomTypes", "updatedAt", "visibility" ]
+      },
+      "PoolListingResponse" : {
+        "type" : "object",
+        "properties" : {
+          "agentEmail" : {
+            "type" : [ "string", "null" ]
+          },
+          "agentName" : {
+            "type" : [ "string", "null" ]
+          },
+          "areaGross" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "areaNet" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "buildingAge" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "contactRequest" : {
+            "type" : [ "string", "null" ]
+          },
+          "dealType" : {
+            "type" : "string",
+            "enum" : [ "SALE", "RENT" ]
+          },
+          "deedStatus" : {
+            "type" : [ "string", "null" ]
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "floor" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "locationText" : {
+            "type" : "string"
+          },
+          "mortgageEligible" : {
+            "type" : "boolean"
+          },
+          "officeName" : {
+            "type" : [ "string", "null" ]
+          },
+          "price" : {
+            "type" : [ "number", "null" ]
+          },
+          "propertyType" : {
+            "type" : "string",
+            "enum" : [ "APARTMENT", "VILLA", "DETACHED", "LAND", "COMMERCIAL" ]
+          },
+          "roomType" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "visibility" : {
+            "type" : "string",
+            "enum" : [ "PRIVATE", "POOL_MASKED", "POOL_OPEN" ]
+          }
+        },
+        "required" : [ "agentEmail", "agentName", "areaGross", "areaNet", "buildingAge", "contactRequest", "dealType", "deedStatus", "description", "floor", "id", "locationText", "mortgageEligible", "officeName", "price", "propertyType", "roomType", "title", "updatedAt", "visibility" ]
+      },
+      "PoolMatchResponse" : {
+        "type" : "object",
+        "properties" : {
+          "agentUserId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "customerName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "inquiryId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "listing" : {
+            "$ref" : "#/components/schemas/PoolListingResponse"
+          },
+          "reasons" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "score" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NEW", "CONTACTED", "DISMISSED" ]
+          },
+          "suggestedAction" : {
+            "type" : "string",
+            "enum" : [ "CALL", "SEND_LISTING", "NONE" ]
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "agentUserId", "createdAt", "customerId", "customerName", "id", "inquiryId", "listing", "reasons", "score", "status", "suggestedAction", "updatedAt" ]
       },
       "ProjectDescriptionRequest" : {
         "type" : "object",

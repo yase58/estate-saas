@@ -22,4 +22,9 @@ public class TenantJobs {
 		return scheduler.enqueue(request.apply(TenantContext.require()));
 	}
 
+	/** For work another office must do about something of this office (shared pool, #16). */
+	public JobId enqueueIn(UUID tenantId, Function<UUID, ? extends TenantJobRequest> request) {
+		return scheduler.enqueue(request.apply(tenantId));
+	}
+
 }

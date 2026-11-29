@@ -33,12 +33,12 @@ final class MatchingEngine {
 	record Result(int score, List<String> reasons) {
 	}
 
-	static Optional<Result> score(Inquiry i, Listing l) {
-		if (i.getStatus() != InquiryStatus.OPEN || l.getStatus() != ListingStatus.ACTIVE
-				|| i.getDealType() != l.getDealType() || i.getPropertyType() != l.getPropertyType()) {
+	static Optional<Result> score(Inquiry i, ListingFacts l) {
+		if (i.getStatus() != InquiryStatus.OPEN || l.status() != ListingStatus.ACTIVE
+				|| i.getDealType() != l.dealType() || i.getPropertyType() != l.propertyType()) {
 			return Optional.empty();
 		}
-		if (i.getProvinceId() != null && l.getProvinceId() != null && !i.getProvinceId().equals(l.getProvinceId())) {
+		if (i.getProvinceId() != null && l.provinceId() != null && !i.getProvinceId().equals(l.provinceId())) {
 			return Optional.empty();
 		}
 		var reasons = new ArrayList<String>();
@@ -50,19 +50,19 @@ final class MatchingEngine {
 		return Optional.of(new Result(Math.min(100, score), List.copyOf(reasons)));
 	}
 
-	private static int region(Inquiry i, Listing l, List<String> reasons) {
+	private static int region(Inquiry i, ListingFacts l, List<String> reasons) {
 		if (i.getProvinceId() == null) {
 			reasons.add("Konum fark etmiyor");
 			return 20;
 		}
-		if (l.getProvinceId() == null) {
+		if (l.provinceId() == null) {
 			reasons.add("İlanın konumu belirtilmemiş");
 			return 10;
 		}
 		boolean hasDistricts = !i.getDistrictIds().isEmpty();
-		boolean inDistrict = l.getDistrictId() != null && i.getDistrictIds().contains(l.getDistrictId());
-		if (!i.getNeighbourhoodIds().isEmpty() && l.getNeighbourhoodId() != null
-				&& i.getNeighbourhoodIds().contains(l.getNeighbourhoodId())) {
+		boolean inDistrict = l.districtId() != null && i.getDistrictIds().contains(l.districtId());
+		if (!i.getNeighbourhoodIds().isEmpty() && l.neighbourhoodId() != null
+				&& i.getNeighbourhoodIds().contains(l.neighbourhoodId())) {
 			reasons.add("Aynı mahalle");
 			return 35;
 		}
@@ -83,8 +83,8 @@ final class MatchingEngine {
 	}
 
 	/** null when the price is too far above the budget. */
-	private static Integer budget(Inquiry i, Listing l, List<String> reasons) {
-		BigDecimal price = l.getPrice();
+	private static Integer budget(Inquiry i, ListingFacts l, List<String> reasons) {
+		BigDecimal price = l.price();
 		BigDecimal min = i.getBudgetMin();
 		BigDecimal max = i.getBudgetMax();
 		if (price == null || (min == null && max == null)) {
@@ -108,8 +108,8 @@ final class MatchingEngine {
 		return 30;
 	}
 
-	private static int area(Inquiry i, Listing l, List<String> reasons) {
-		Integer area = l.getAreaNet() != null ? l.getAreaNet() : l.getAreaGross();
+	private static int area(Inquiry i, ListingFacts l, List<String> reasons) {
+		Integer area = l.areaNet() != null ? l.areaNet() : l.areaGross();
 		if (area == null || (i.getAreaMin() == null && i.getAreaMax() == null)) {
 			return 8;
 		}
@@ -127,27 +127,27 @@ final class MatchingEngine {
 		return 0;
 	}
 
-	private static int rooms(Inquiry i, Listing l, List<String> reasons) {
-		if (i.getRoomTypes().isEmpty() || l.getRoomType() == null) {
+	private static int rooms(Inquiry i, ListingFacts l, List<String> reasons) {
+		if (i.getRoomTypes().isEmpty() || l.roomType() == null) {
 			return 10;
 		}
-		if (i.getRoomTypes().contains(l.getRoomType())) {
-			reasons.add("Oda sayısı uygun (" + l.getRoomType() + ")");
+		if (i.getRoomTypes().contains(l.roomType())) {
+			reasons.add("Oda sayısı uygun (" + l.roomType() + ")");
 			return 15;
 		}
-		Integer rooms = rooms(l.getRoomType());
+		Integer rooms = rooms(l.roomType());
 		boolean near = rooms != null && i.getRoomTypes().stream()
 			.map(MatchingEngine::rooms)
 			.anyMatch(r -> r != null && Math.abs(r - rooms) == 1);
-		reasons.add("Oda sayısı " + (near ? "yakın" : "farklı") + " (" + l.getRoomType() + ")");
+		reasons.add("Oda sayısı " + (near ? "yakın" : "farklı") + " (" + l.roomType() + ")");
 		return near ? 7 : 0;
 	}
 
-	private static int mortgage(Inquiry i, Listing l, List<String> reasons) {
+	private static int mortgage(Inquiry i, ListingFacts l, List<String> reasons) {
 		if (!i.isMortgage()) {
 			return 5;
 		}
-		if (l.isMortgageEligible()) {
+		if (l.mortgageEligible()) {
 			reasons.add("Krediye uygun");
 			return 5;
 		}

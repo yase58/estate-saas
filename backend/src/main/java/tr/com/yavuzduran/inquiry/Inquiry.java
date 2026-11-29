@@ -67,6 +67,10 @@ public class Inquiry extends TenantEntity {
 	@Column(nullable = false)
 	private boolean mortgage;
 
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
+	private tr.com.yavuzduran.common.Visibility visibility = tr.com.yavuzduran.common.Visibility.PRIVATE;
+
 	@Column(name = "trade_in", nullable = false)
 	private boolean tradeIn;
 
@@ -191,6 +195,14 @@ public class Inquiry extends TenantEntity {
 
 	void appendBlock(String block) {
 		description = description.isBlank() ? block : description.stripTrailing() + "\n\n" + block;
+	}
+
+	public tr.com.yavuzduran.common.Visibility getVisibility() {
+		return visibility;
+	}
+
+	void changeVisibility(tr.com.yavuzduran.common.Visibility visibility) {
+		this.visibility = visibility == null ? tr.com.yavuzduran.common.Visibility.PRIVATE : visibility;
 	}
 
 }

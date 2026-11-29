@@ -86,6 +86,10 @@ public class Listing extends TenantEntity {
 	@Column(name = "mortgage_eligible", nullable = false)
 	private boolean mortgageEligible;
 
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
+	private tr.com.yavuzduran.common.Visibility visibility = tr.com.yavuzduran.common.Visibility.PRIVATE;
+
 	@Column(nullable = false)
 	private String description = "";
 
@@ -225,6 +229,14 @@ public class Listing extends TenantEntity {
 			UUID neighbourhoodId, String address, BigDecimal price, Integer areaGross, Integer areaNet,
 			String roomType, String floor, Integer buildingAge, DeedStatus deedStatus, List<Facade> facades,
 			boolean mortgageEligible) {
+	}
+
+	public tr.com.yavuzduran.common.Visibility getVisibility() {
+		return visibility;
+	}
+
+	void changeVisibility(tr.com.yavuzduran.common.Visibility visibility) {
+		this.visibility = visibility == null ? tr.com.yavuzduran.common.Visibility.PRIVATE : visibility;
 	}
 
 }

@@ -25,5 +25,5 @@ public record ListingResponse(UUID id, UUID ownerUserId, @Schema(nullable = true
 		@Schema(nullable = true) String roomType, @Schema(nullable = true) String floor,
 		@Schema(nullable = true) Integer buildingAge, @Schema(nullable = true) DeedStatus deedStatus,
 		List<Facade> facades, boolean mortgageEligible, String description, List<ListingImageResponse> images,
-		boolean canEdit, Instant createdAt, Instant updatedAt) {
+		tr.com.yavuzduran.common.Visibility visibility, boolean canEdit, Instant createdAt, Instant updatedAt) {
 }

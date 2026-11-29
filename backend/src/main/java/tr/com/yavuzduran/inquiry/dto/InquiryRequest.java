@@ -32,5 +32,6 @@ public record InquiryRequest(
 		boolean mortgage,
 		boolean tradeIn,
 		@Size(max = 1000) String urgencyNote,
-		@NotNull InquiryStatus status) {
+		@NotNull InquiryStatus status,
+		tr.com.yavuzduran.common.Visibility visibility) {
 }

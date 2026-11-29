@@ -179,7 +179,7 @@ public class MatchingService {
 	}
 
 	private void apply(Match current, Inquiry inquiry, Listing listing) {
-		var result = MatchingEngine.score(inquiry, listing).filter(r -> r.score() >= MatchingEngine.THRESHOLD);
+		var result = MatchingEngine.score(inquiry, ListingFacts.of(listing)).filter(r -> r.score() >= MatchingEngine.THRESHOLD);
 		if (result.isEmpty()) {
 			if (current != null) {
 				drop(current);

@@ -22,6 +22,7 @@ import tr.com.yavuzduran.listing.PropertyType;
  * Create/edit form of a listing. Location ids come from {@code /locations}.
  *
  * @param ownerUserId responsible agent; only the office admin may assign someone else
+ * @param visibility  shared pool (#16); PRIVATE when omitted
  */
 public record ListingRequest(
 		@NotNull DealType dealType,
@@ -44,5 +45,6 @@ public record ListingRequest(
 		DeedStatus deedStatus,
 		@Size(max = 4) List<@NotNull Facade> facades,
 		boolean mortgageEligible,
-		UUID ownerUserId) {
+		UUID ownerUserId,
+		tr.com.yavuzduran.common.Visibility visibility) {
 }

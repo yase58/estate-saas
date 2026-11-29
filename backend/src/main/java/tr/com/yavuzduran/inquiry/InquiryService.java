@@ -199,6 +199,7 @@ public class InquiryService {
 		String note = r.urgencyNote() == null || r.urgencyNote().isBlank() ? null : r.urgencyNote().trim();
 		inquiry.update(r.dealType(), r.propertyType(), r.provinceId(), districts, hoods, r.areaMin(), r.areaMax(),
 				rooms, r.budgetMin(), r.budgetMax(), r.mortgage(), r.tradeIn(), note, r.status());
+		inquiry.changeVisibility(r.visibility());
 	}
 
 	private static <T> List<T> distinct(Collection<T> values) {
@@ -219,7 +220,7 @@ public class InquiryService {
 					userNames.get(i.getOwnerUserId()), i.getDealType(), i.getPropertyType(), i.getProvinceId(),
 					i.getDistrictIds(), i.getNeighbourhoodIds(), locationText(i, hoods), i.getAreaMin(),
 					i.getAreaMax(), i.getRoomTypes(), i.getBudgetMin(), i.getBudgetMax(), i.isMortgage(),
-					i.isTradeIn(), i.getUrgencyNote(), i.getStatus(), i.getDescription(), i.getCreatedAt(),
+					i.isTradeIn(), i.getUrgencyNote(), i.getStatus(), i.getVisibility(), i.getDescription(), i.getCreatedAt(),
 					i.getUpdatedAt()))
 			.toList();
 	}

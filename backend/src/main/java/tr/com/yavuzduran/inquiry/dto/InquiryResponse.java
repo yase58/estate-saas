@@ -18,6 +18,7 @@ public record InquiryResponse(UUID id, UUID customerId, String customerName, UUI
 		String locationText, @Schema(nullable = true) Integer areaMin, @Schema(nullable = true) Integer areaMax,
 		List<String> roomTypes, @Schema(nullable = true) BigDecimal budgetMin,
 		@Schema(nullable = true) BigDecimal budgetMax, boolean mortgage, boolean tradeIn,
-		@Schema(nullable = true) String urgencyNote, InquiryStatus status, String description, Instant createdAt,
+		@Schema(nullable = true) String urgencyNote, InquiryStatus status,
+		tr.com.yavuzduran.common.Visibility visibility, String description, Instant createdAt,
 		Instant updatedAt) {
 }

@@ -266,6 +266,7 @@ public class ListingService {
 				r.areaGross(), r.areaNet(), blankToNull(r.roomType()) == null ? null : r.roomType().replaceAll("\\s+", ""),
 				blankToNull(r.floor()), r.buildingAge(), r.deedStatus(),
 				r.facades() == null ? List.of() : r.facades(), r.mortgageEligible()));
+		listing.changeVisibility(r.visibility());
 	}
 
 	private ListingResponse getResponseOf(CurrentUser user, Listing listing) {
@@ -292,7 +293,7 @@ public class ListingService {
 							locations.districtName(l.getDistrictId()), hoods.get(l.getNeighbourhoodId())),
 					l.getAddress(), l.getPrice(), l.getAreaGross(), l.getAreaNet(), l.getRoomType(), l.getFloor(),
 					l.getBuildingAge(), l.getDeedStatus(), l.getFacades(), l.isMortgageEligible(),
-					l.getDescription(), gallery.getOrDefault(l.getId(), List.of()), canEdit(user, l),
+					l.getDescription(), gallery.getOrDefault(l.getId(), List.of()), l.getVisibility(), canEdit(user, l),
 					l.getCreatedAt(), l.getUpdatedAt()))
 			.toList();
 	}
