@@ -19,6 +19,23 @@ real-estate offices.
 **Developers / agents:** see [CLAUDE.md](CLAUDE.md) for commands and conventions, [docs/adr/](docs/adr/) for
 architecture decisions and [docs/deployment.md](docs/deployment.md) for deployment.
 
+### Sample users (development only)
+
+The dev stack (`make up`, then http://localhost:5173) has these accounts. They exist only in the local dev
+database; production creates only the operator, from `APP_BOOTSTRAP_PLATFORM_ADMIN_*`.
+
+| Office | Role | E-mail | Password |
+|---|---|---|---|
+| Platform | Platform operator (manages offices only) | `platform@demo.local` | `platform12345` |
+| Demo Emlak | Office admin (sees all customers) | `admin@demo.local` | `admin12345` |
+| Demo Emlak | Agent (sees own customers) | `ayse@demo.local` | `ayse12345` |
+| Demo Emlak | Agent | `mehmet@demo.local` | `mehmet12345` |
+| Güney Gayrimenkul | Office admin (has listings in the shared pool) | `guney@demo.local` | `guney12345` |
+| Güney Gayrimenkul | Agent | `kerem@guney.local` | `kerem12345` |
+
+The operator and `admin@demo.local` are created at start-up from `application-dev.yaml`; the others were added
+through the app, so `make db-reset` removes them.
+
 ---
 
 ## 1. Vision and Core Workflows
@@ -228,8 +245,3 @@ Browser recording -> upload -> Interaction (PENDING) -> background job
   isolation (RLS) and deletion/retention policies apply.
 * Sharing data in the pool is based on explicit rules/consent.
 * When Phase 6 is enabled, each office explicitly approves which data may be sent to an external AI service.
-
-
-
-
-platform@demo.local / platform12345.
