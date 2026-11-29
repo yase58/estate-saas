@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["analytics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audit": {
         parameters: {
             query?: never;
@@ -1312,6 +1328,30 @@ export interface components {
             todayTasks: components["schemas"]["TaskResponse"][];
             tomorrow: components["schemas"]["TaskResponse"][];
         };
+        AgentStatsResponse: {
+            /** Format: int64 */
+            contacted30: number;
+            /** Format: int64 */
+            contacts30: number;
+            /** Format: int64 */
+            customers: number;
+            /** Format: int64 */
+            followUps30: number;
+            /** Format: int64 */
+            hot: number;
+            name: string;
+            /** Format: int64 */
+            overdue: number;
+            /** Format: uuid */
+            userId: string;
+        };
+        AnalyticsResponse: {
+            agents: components["schemas"]["AgentStatsResponse"][];
+            budgets: components["schemas"]["CountResponse"][];
+            pool: components["schemas"]["PoolStatsResponse"];
+            projects: components["schemas"]["CountResponse"][];
+            temperatures: components["schemas"]["CountResponse"][];
+        };
         AuditEventResponse: {
             /** @enum {string} */
             action: "EXPORT" | "CUSTOMER_DELETED" | "CUSTOMERS_MERGED" | "CONTACTS_IMPORTED" | "CHAT_IMPORTED" | "CONTACT_SHARED" | "USER_CREATED" | "USER_CHANGED" | "PASSWORD_RESET" | "OFFICE_CHANGED";
@@ -1431,6 +1471,11 @@ export interface components {
             phone: string | null;
             /** @enum {string} */
             temperature: "COLD" | "WARM" | "HOT" | "POSITIVE" | "PASSIVE";
+        };
+        CountResponse: {
+            /** Format: int64 */
+            count: number;
+            key: string;
         };
         CreateOfficeRequest: {
             /** Format: email */
@@ -1946,6 +1991,20 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        PoolStatsResponse: {
+            /** Format: int64 */
+            poolMatches: number;
+            /** Format: int64 */
+            pooledInquiries: number;
+            /** Format: int64 */
+            pooledListings: number;
+            /** Format: int64 */
+            requestsAccepted: number;
+            /** Format: int64 */
+            requestsReceived: number;
+            /** Format: int64 */
+            requestsSent: number;
+        };
         ProjectDescriptionRequest: {
             description: string;
         };
@@ -2103,6 +2162,28 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    analytics: {
+        parameters: {
+            query?: {
+                agentUserId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AnalyticsResponse"];
+                };
+            };
+        };
+    };
     list_9: {
         parameters: {
             query?: {

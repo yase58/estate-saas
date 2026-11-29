@@ -4,6 +4,7 @@ import {
   Building2Icon,
   BuildingIcon,
   CalendarCheckIcon,
+  ChartColumnIcon,
   ContactIcon,
   FileTextIcon,
   HandshakeIcon,
@@ -13,6 +14,7 @@ import {
   LogOutIcon,
   MicIcon,
   NetworkIcon,
+  ScrollTextIcon,
   UsersIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -44,7 +46,7 @@ export const Route = createFileRoute('/_app')({
 })
 
 type NavItem = {
-  to: '/customers' | '/note' | '/tasks' | '/matches' | '/listings' | '/inquiries' | '/projects' | '/pool' | '/team' | '/templates' | '/platform'
+  to: '/customers' | '/note' | '/tasks' | '/matches' | '/listings' | '/inquiries' | '/projects' | '/pool' | '/reports' | '/team' | '/templates' | '/audit' | '/platform'
   label: string
   icon: LucideIcon
   adminOnly?: boolean
@@ -65,8 +67,10 @@ const NAV: NavItem[] = [
   { to: '/inquiries', label: 'Talepler', icon: SearchCheckIcon, portfolio: true },
   { to: '/projects', label: 'Projeler', icon: Building2Icon, portfolio: true },
   { to: '/pool', label: 'Ortak havuz', icon: NetworkIcon, portfolio: true },
+  { to: '/reports', label: 'Raporlar', icon: ChartColumnIcon },
   { to: '/team', label: 'Ekip', icon: UsersIcon, adminOnly: true },
   { to: '/templates', label: 'Şablonlar', icon: FileTextIcon, adminOnly: true },
+  { to: '/audit', label: 'Erişim kayıtları', icon: ScrollTextIcon, adminOnly: true },
   { to: '/platform', label: 'Ofisler', icon: BuildingIcon, operatorOnly: true },
 ]
 

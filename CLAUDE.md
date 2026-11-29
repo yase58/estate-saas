@@ -64,7 +64,8 @@ Before every commit: `make backend-test` for backend changes, `make frontend-che
 ## Backend conventions
 
 - **Package by feature** under `tr.com.yavuzduran`: `customer`, `interaction`, `task`, `project`, `listing`,
-  `inquiry`, `matching`, `importing`, `tenant`, `auth`, `user`, `storage`, `stt`, `common`. Inside a feature:
+  `inquiry`, `matching`, `importing`, `pool`, `briefing`, `push`, `reporting`, `audit`, `platform`, `tenant`,
+  `auth`, `user`, `storage`, `stt`, `common` (plus `voice`, `pitch`, `location`). Inside a feature:
   `XController`, `XService`, `XRepository`, `X` (entity), `dto/` (records). Features talk to each other through
   services, never another feature's repository.
 - **REST:** all endpoints under `/api` (servlet context path), resources plural (`/customers/{id}/interactions`).

@@ -12,9 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppAuditRouteImport } from './routes/_app/audit'
 import { Route as AppMatchesRouteImport } from './routes/_app/matches'
 import { Route as AppNoteRouteImport } from './routes/_app/note'
 import { Route as AppPoolRouteImport } from './routes/_app/pool'
+import { Route as AppReportsRouteImport } from './routes/_app/reports'
 import { Route as AppTasksRouteImport } from './routes/_app/tasks'
 import { Route as AppTeamRouteImport } from './routes/_app/team'
 import { Route as AppTemplatesRouteImport } from './routes/_app/templates'
@@ -54,6 +56,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAuditRoute = AppAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMatchesRoute = AppMatchesRouteImport.update({
   id: '/matches',
   path: '/matches',
@@ -67,6 +74,11 @@ const AppNoteRoute = AppNoteRouteImport.update({
 const AppPoolRoute = AppPoolRouteImport.update({
   id: '/pool',
   path: '/pool',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReportsRoute = AppReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
   getParentRoute: () => AppRoute,
 } as any)
 const AppTasksRoute = AppTasksRouteImport.update({
@@ -201,9 +213,11 @@ const AppProjectsProjectIdEditRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
+  '/audit': typeof AppAuditRoute
   '/matches': typeof AppMatchesRoute
   '/note': typeof AppNoteRoute
   '/pool': typeof AppPoolRoute
+  '/reports': typeof AppReportsRoute
   '/tasks': typeof AppTasksRoute
   '/team': typeof AppTeamRoute
   '/templates': typeof AppTemplatesRoute
@@ -231,9 +245,11 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/audit': typeof AppAuditRoute
   '/matches': typeof AppMatchesRoute
   '/note': typeof AppNoteRoute
   '/pool': typeof AppPoolRoute
+  '/reports': typeof AppReportsRoute
   '/tasks': typeof AppTasksRoute
   '/team': typeof AppTeamRoute
   '/templates': typeof AppTemplatesRoute
@@ -264,9 +280,11 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/_app/audit': typeof AppAuditRoute
   '/_app/matches': typeof AppMatchesRoute
   '/_app/note': typeof AppNoteRoute
   '/_app/pool': typeof AppPoolRoute
+  '/_app/reports': typeof AppReportsRoute
   '/_app/tasks': typeof AppTasksRoute
   '/_app/team': typeof AppTeamRoute
   '/_app/templates': typeof AppTemplatesRoute
@@ -298,9 +316,11 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/audit'
     | '/matches'
     | '/note'
     | '/pool'
+    | '/reports'
     | '/tasks'
     | '/team'
     | '/templates'
@@ -328,9 +348,11 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/audit'
     | '/matches'
     | '/note'
     | '/pool'
+    | '/reports'
     | '/tasks'
     | '/team'
     | '/templates'
@@ -360,9 +382,11 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/login'
+    | '/_app/audit'
     | '/_app/matches'
     | '/_app/note'
     | '/_app/pool'
+    | '/_app/reports'
     | '/_app/tasks'
     | '/_app/team'
     | '/_app/templates'
@@ -418,6 +442,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/audit': {
+      id: '/_app/audit'
+      path: '/audit'
+      fullPath: '/audit'
+      preLoaderRoute: typeof AppAuditRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/matches': {
       id: '/_app/matches'
       path: '/matches'
@@ -437,6 +468,13 @@ declare module '@tanstack/react-router' {
       path: '/pool'
       fullPath: '/pool'
       preLoaderRoute: typeof AppPoolRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reports': {
+      id: '/_app/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof AppReportsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/tasks': {
@@ -611,9 +649,11 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppAuditRoute: typeof AppAuditRoute
   AppMatchesRoute: typeof AppMatchesRoute
   AppNoteRoute: typeof AppNoteRoute
   AppPoolRoute: typeof AppPoolRoute
+  AppReportsRoute: typeof AppReportsRoute
   AppTasksRoute: typeof AppTasksRoute
   AppTeamRoute: typeof AppTeamRoute
   AppTemplatesRoute: typeof AppTemplatesRoute
@@ -642,9 +682,11 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAuditRoute: AppAuditRoute,
   AppMatchesRoute: AppMatchesRoute,
   AppNoteRoute: AppNoteRoute,
   AppPoolRoute: AppPoolRoute,
+  AppReportsRoute: AppReportsRoute,
   AppTasksRoute: AppTasksRoute,
   AppTeamRoute: AppTeamRoute,
   AppTemplatesRoute: AppTemplatesRoute,
