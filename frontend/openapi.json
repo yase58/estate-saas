@@ -790,7 +790,7 @@
     },
     "/imports/contacts/preview" : {
       "post" : {
-        "operationId" : "preview",
+        "operationId" : "preview_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -854,6 +854,91 @@
           }
         },
         "tags" : [ "contact-import-controller" ]
+      }
+    },
+    "/imports/whatsapp" : {
+      "post" : {
+        "operationId" : "importChat",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "customerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "transcribeVoice",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : true
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppImportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "whats-app-import-controller" ]
+      }
+    },
+    "/imports/whatsapp/preview" : {
+      "post" : {
+        "operationId" : "preview",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WhatsAppPreviewResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "whats-app-import-controller" ]
       }
     },
     "/inquiries" : {
@@ -2611,6 +2696,24 @@
         },
         "required" : [ "later", "overdue", "today", "todayTasks", "tomorrow" ]
       },
+      "Candidate" : {
+        "type" : "object",
+        "properties" : {
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "matchedBy" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : [ "string", "null" ]
+          }
+        }
+      },
       "ContactImportRequest" : {
         "type" : "object",
         "properties" : {
@@ -3216,6 +3319,9 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "externalSender" : {
+            "type" : [ "string", "null" ]
+          },
           "hasAudio" : {
             "type" : "boolean"
           },
@@ -3243,7 +3349,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "authorName", "authorUserId", "body", "corrected", "createdAt", "customerId", "hasAudio", "id", "occurredAt", "source", "transcriptError", "transcriptStatus", "updatedAt" ]
+        "required" : [ "authorName", "authorUserId", "body", "corrected", "createdAt", "customerId", "externalSender", "hasAudio", "id", "occurredAt", "source", "transcriptError", "transcriptStatus", "updatedAt" ]
       },
       "InteractionUpdateRequest" : {
         "type" : "object",
@@ -3737,6 +3843,18 @@
         },
         "required" : [ "districtId", "id", "name" ]
       },
+      "Participant" : {
+        "type" : "object",
+        "properties" : {
+          "messageCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
       "PhoneCheckResponse" : {
         "type" : "object",
         "properties" : {
@@ -4140,6 +4258,61 @@
           }
         },
         "required" : [ "authorUserId", "createdAt", "hasAudio", "id", "transcript", "transcriptError", "transcriptStatus" ]
+      },
+      "WhatsAppImportResponse" : {
+        "type" : "object",
+        "properties" : {
+          "alreadyThere" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "imported" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "voiceMessages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "alreadyThere", "imported", "voiceMessages" ]
+      },
+      "WhatsAppPreviewResponse" : {
+        "type" : "object",
+        "properties" : {
+          "candidates" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Candidate"
+            }
+          },
+          "firstAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "lastAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "messageCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "participants" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Participant"
+            }
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          },
+          "voiceMessageCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "candidates", "firstAt", "lastAt", "messageCount", "participants", "title", "voiceMessageCount" ]
       }
     }
   }

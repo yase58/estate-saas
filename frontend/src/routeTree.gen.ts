@@ -21,6 +21,7 @@ import { Route as AppCustomersIndexRouteImport } from './routes/_app/customers/i
 import { Route as AppCustomersDuplicatesRouteImport } from './routes/_app/customers/duplicates'
 import { Route as AppCustomersImportRouteImport } from './routes/_app/customers/import'
 import { Route as AppCustomersNewRouteImport } from './routes/_app/customers/new'
+import { Route as AppCustomersWhatsappRouteImport } from './routes/_app/customers/whatsapp'
 import { Route as AppInquiriesIndexRouteImport } from './routes/_app/inquiries/index'
 import { Route as AppInquiriesNewRouteImport } from './routes/_app/inquiries/new'
 import { Route as AppListingsIndexRouteImport } from './routes/_app/listings/index'
@@ -93,6 +94,11 @@ const AppCustomersImportRoute = AppCustomersImportRouteImport.update({
 const AppCustomersNewRoute = AppCustomersNewRouteImport.update({
   id: '/customers/new',
   path: '/customers/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCustomersWhatsappRoute = AppCustomersWhatsappRouteImport.update({
+  id: '/customers/whatsapp',
+  path: '/customers/whatsapp',
   getParentRoute: () => AppRoute,
 } as any)
 const AppInquiriesIndexRoute = AppInquiriesIndexRouteImport.update({
@@ -185,6 +191,7 @@ export interface FileRoutesByFullPath {
   '/customers/duplicates': typeof AppCustomersDuplicatesRoute
   '/customers/import': typeof AppCustomersImportRoute
   '/customers/new': typeof AppCustomersNewRoute
+  '/customers/whatsapp': typeof AppCustomersWhatsappRoute
   '/inquiries/new': typeof AppInquiriesNewRoute
   '/listings/new': typeof AppListingsNewRoute
   '/projects/new': typeof AppProjectsNewRoute
@@ -212,6 +219,7 @@ export interface FileRoutesByTo {
   '/customers/duplicates': typeof AppCustomersDuplicatesRoute
   '/customers/import': typeof AppCustomersImportRoute
   '/customers/new': typeof AppCustomersNewRoute
+  '/customers/whatsapp': typeof AppCustomersWhatsappRoute
   '/inquiries/new': typeof AppInquiriesNewRoute
   '/listings/new': typeof AppListingsNewRoute
   '/projects/new': typeof AppProjectsNewRoute
@@ -241,6 +249,7 @@ export interface FileRoutesById {
   '/_app/customers/duplicates': typeof AppCustomersDuplicatesRoute
   '/_app/customers/import': typeof AppCustomersImportRoute
   '/_app/customers/new': typeof AppCustomersNewRoute
+  '/_app/customers/whatsapp': typeof AppCustomersWhatsappRoute
   '/_app/inquiries/new': typeof AppInquiriesNewRoute
   '/_app/listings/new': typeof AppListingsNewRoute
   '/_app/projects/new': typeof AppProjectsNewRoute
@@ -270,6 +279,7 @@ export interface FileRouteTypes {
     | '/customers/duplicates'
     | '/customers/import'
     | '/customers/new'
+    | '/customers/whatsapp'
     | '/inquiries/new'
     | '/listings/new'
     | '/projects/new'
@@ -297,6 +307,7 @@ export interface FileRouteTypes {
     | '/customers/duplicates'
     | '/customers/import'
     | '/customers/new'
+    | '/customers/whatsapp'
     | '/inquiries/new'
     | '/listings/new'
     | '/projects/new'
@@ -325,6 +336,7 @@ export interface FileRouteTypes {
     | '/_app/customers/duplicates'
     | '/_app/customers/import'
     | '/_app/customers/new'
+    | '/_app/customers/whatsapp'
     | '/_app/inquiries/new'
     | '/_app/listings/new'
     | '/_app/projects/new'
@@ -431,6 +443,13 @@ declare module '@tanstack/react-router' {
       path: '/customers/new'
       fullPath: '/customers/new'
       preLoaderRoute: typeof AppCustomersNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/customers/whatsapp': {
+      id: '/_app/customers/whatsapp'
+      path: '/customers/whatsapp'
+      fullPath: '/customers/whatsapp'
+      preLoaderRoute: typeof AppCustomersWhatsappRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/inquiries/': {
@@ -544,6 +563,7 @@ interface AppRouteChildren {
   AppCustomersDuplicatesRoute: typeof AppCustomersDuplicatesRoute
   AppCustomersImportRoute: typeof AppCustomersImportRoute
   AppCustomersNewRoute: typeof AppCustomersNewRoute
+  AppCustomersWhatsappRoute: typeof AppCustomersWhatsappRoute
   AppInquiriesNewRoute: typeof AppInquiriesNewRoute
   AppListingsNewRoute: typeof AppListingsNewRoute
   AppProjectsNewRoute: typeof AppProjectsNewRoute
@@ -571,6 +591,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCustomersDuplicatesRoute: AppCustomersDuplicatesRoute,
   AppCustomersImportRoute: AppCustomersImportRoute,
   AppCustomersNewRoute: AppCustomersNewRoute,
+  AppCustomersWhatsappRoute: AppCustomersWhatsappRoute,
   AppInquiriesNewRoute: AppInquiriesNewRoute,
   AppListingsNewRoute: AppListingsNewRoute,
   AppProjectsNewRoute: AppProjectsNewRoute,

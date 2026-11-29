@@ -54,6 +54,12 @@ public class Interaction extends TenantEntity {
 	@Column(name = "audio_deleted_at")
 	private Instant audioDeletedAt;
 
+	@Column(name = "external_sender", updatable = false)
+	private String externalSender;
+
+	@Column(name = "external_key", updatable = false)
+	private String externalKey;
+
 	protected Interaction() {
 	}
 
@@ -90,6 +96,26 @@ public class Interaction extends TenantEntity {
 		var interaction = new Interaction(customerId, authorUserId, InteractionSource.VOICE, "", occurredAt);
 		interaction.transcriptStatus = TranscriptStatus.PENDING;
 		return interaction;
+	}
+
+	/** A message from an imported chat; a voice message waits for its transcript. */
+	static Interaction imported(UUID customerId, UUID authorUserId, InteractionSource source, String body,
+			Instant occurredAt, String sender, String key, boolean voice) {
+		var interaction = new Interaction(customerId, authorUserId, source, voice ? "" : body, occurredAt);
+		interaction.externalSender = sender;
+		interaction.externalKey = key;
+		if (voice) {
+			interaction.transcriptStatus = TranscriptStatus.PENDING;
+		}
+		return interaction;
+	}
+
+	public String getExternalSender() {
+		return externalSender;
+	}
+
+	public String getExternalKey() {
+		return externalKey;
 	}
 
 	public TranscriptStatus getTranscriptStatus() {

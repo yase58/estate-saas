@@ -3,6 +3,7 @@ package tr.com.yavuzduran.interaction;
 import java.io.InputStream;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -120,17 +121,84 @@ public class VoiceNoteService {
 			return;
 		}
 		tx.executeWithoutResult(s -> interactions.findById(interactionId).ifPresent(i -> {
-			if (i.transcribed(text) && !text.isBlank()) {
+			// chat voice messages only fill their own entry; spoken notes also go to the description
+			if (i.transcribed(text) && !text.isBlank() && i.getSource() == InteractionSource.VOICE) {
 				customers.appendSystemBlock(i.getCustomerId(),
 						blocks.block(InteractionSource.VOICE, i.getOccurredAt(), text));
 			}
 		}));
 	}
 
+	/**
+	 * Imports chat messages (#13) into the customer's history: content-keyed, so a re-import adds nothing twice;
+	 * voice messages are stored and transcribed like voice notes. One summary line goes to the description.
+	 */
+	public ExternalImportResult importChat(CurrentUser user, UUID customerId, InteractionSource source,
+			List<ExternalMessage> messages, String summaryLabel) {
+		return tx.execute(s -> {
+			customers.get(user, customerId);
+			var seen = new java.util.HashSet<>(interactions.findExternalKeys(customerId));
+			int imported = 0;
+			int already = 0;
+			int voice = 0;
+			Instant first = null;
+			Instant last = null;
+			for (ExternalMessage m : messages) {
+				String key = key(m);
+				if (!seen.add(key)) {
+					already++;
+					continue;
+				}
+				boolean isVoice = m.audio() != null && m.audio().length > 0;
+				var entry = interactions.save(Interaction.imported(customerId, user.userId(), source,
+						m.text() == null ? "" : m.text().strip(), m.occurredAt(), m.sender(), key, isVoice));
+				if (isVoice) {
+					String ext = m.audioFileName().substring(m.audioFileName().lastIndexOf('.') + 1).toLowerCase(java.util.Locale.ROOT);
+					String type = switch (ext) {
+						case "m4a", "mp4" -> "audio/mp4";
+						case "aac" -> "audio/aac";
+						case "mp3" -> "audio/mpeg";
+						default -> "audio/ogg";
+					};
+					String path = storage.save("audio", entry.getId() + "." + (ext.equals("opus") ? "ogg" : ext),
+							new java.io.ByteArrayInputStream(m.audio()));
+					registerCleanupOnRollback(path);
+					entry.attachAudio(path, type, m.audio().length);
+					enqueueAfterCommit(entry.getId());
+					voice++;
+				}
+				imported++;
+				first = first == null || m.occurredAt().isBefore(first) ? m.occurredAt() : first;
+				last = last == null || m.occurredAt().isAfter(last) ? m.occurredAt() : last;
+			}
+			if (imported > 0) {
+				customers.touchContact(user, customerId, last);
+				var day = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy").withZone(blocks.zone());
+				customers.appendSystemBlock(customerId, blocks.block(summaryLabel, Instant.now(),
+						imported + " mesaj, " + day.format(first) + " – " + day.format(last)));
+			}
+			return new ExternalImportResult(imported, already, voice);
+		});
+	}
+
+	private static String key(ExternalMessage m) {
+		try {
+			var digest = java.security.MessageDigest.getInstance("SHA-256");
+			String content = m.occurredAt().getEpochSecond() + "|" + m.sender() + "|"
+					+ (m.text() == null ? "" : m.text().strip()) + "|"
+					+ (m.audioFileName() == null ? "" : m.audioFileName());
+			return java.util.HexFormat.of().formatHex(digest.digest(content.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+		}
+		catch (java.security.NoSuchAlgorithmException ex) {
+			throw new IllegalStateException(ex);
+		}
+	}
+
 	private Interaction visibleVoiceNote(CurrentUser user, UUID customerId, UUID id) {
 		customers.get(user, customerId);
 		return interactions.findById(id)
-			.filter(i -> i.getCustomerId().equals(customerId) && i.getSource() == InteractionSource.VOICE)
+			.filter(i -> i.getCustomerId().equals(customerId)
+					&& (i.getSource() == InteractionSource.VOICE || i.getTranscriptStatus() != null))
 			.orElseThrow(() -> new NotFoundException("Kayıt bulunamadı"));
 	}
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { PencilIcon, RotateCcwIcon } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { MessageCircleIcon, PencilIcon, RotateCcwIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, problemMessage } from '@/api/client'
 import { isOfficeAdmin, useMe } from '@/features/auth/session'
@@ -21,20 +22,51 @@ type ManualSource = Extract<InteractionSource, 'TEXT' | 'CALL' | 'MEETING'>
 const MANUAL: ManualSource[] = ['TEXT', 'CALL', 'MEETING']
 
 /** Chronological history (newest first) with a quick "add note" form on top. */
+type Filter = 'all' | 'notes' | 'whatsapp'
+
+const isWhatsApp = (entry: Interaction) => entry.source === 'WHATSAPP'
+
 export function History({ customerId }: { customerId: string }) {
   const { data, isPending } = useQuery(interactionsQuery(customerId))
+  const [filter, setFilter] = useState<Filter>('all')
+  const hasChat = data?.some(isWhatsApp) ?? false
+  const shown =
+    data?.filter((e) => filter === 'all' || (filter === 'whatsapp' ? isWhatsApp(e) : !isWhatsApp(e))) ?? []
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="history-title">
-      <h2 id="history-title" className="text-lg font-semibold">
-        Geçmiş
-      </h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="history-title" className="text-lg font-semibold">
+          Geçmiş
+        </h2>
+        <Button asChild variant="ghost" size="sm">
+          <Link to="/customers/whatsapp" search={{ customer: customerId }}>
+            <MessageCircleIcon data-icon="inline-start" />
+            WhatsApp sohbeti aktar
+          </Link>
+        </Button>
+      </div>
       <AddNote customerId={customerId} />
+      {hasChat && (
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
+          value={filter}
+          onValueChange={(v) => v && setFilter(v as Filter)}
+          className="justify-start"
+          aria-label="Geçmişi süz"
+        >
+          <ToggleGroupItem value="all">Tümü</ToggleGroupItem>
+          <ToggleGroupItem value="notes">Notlar</ToggleGroupItem>
+          <ToggleGroupItem value="whatsapp">WhatsApp</ToggleGroupItem>
+        </ToggleGroup>
+      )}
       {isPending ? (
         <Skeleton className="h-24" />
-      ) : data && data.length > 0 ? (
+      ) : shown.length > 0 ? (
         <ol className="flex flex-col">
-          {data.map((entry) => (
+          {shown.map((entry) => (
             <HistoryEntry key={entry.id} customerId={customerId} entry={entry} />
           ))}
         </ol>
@@ -114,7 +146,8 @@ function AddNote({ customerId }: { customerId: string }) {
 
 function HistoryEntry({ customerId, entry }: { customerId: string; entry: Interaction }) {
   const me = useMe()
-  const canEdit = isOfficeAdmin(me.role) || entry.authorUserId === me.id
+  const imported = entry.source === 'WHATSAPP' || entry.source === 'IMPORT'
+  const canEdit = !imported && (isOfficeAdmin(me.role) || entry.authorUserId === me.id)
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState(entry.body)
   const [saving, setSaving] = useState(false)
@@ -157,7 +190,7 @@ function HistoryEntry({ customerId, entry }: { customerId: string; entry: Intera
           <span className="font-medium text-foreground">{sourceLabel[entry.source]}</span>
           {', '}
           {formatDateTime(entry.occurredAt)}
-          {entry.authorName && `, ${entry.authorName}`}
+          {imported ? entry.externalSender && `, ${entry.externalSender}` : entry.authorName && `, ${entry.authorName}`}
           {edited && ' (düzeltildi)'}
         </p>
         {canEdit && !editing && !pending && !failed && (

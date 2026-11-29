@@ -237,9 +237,14 @@ function ImportPage() {
         </>
       )}
 
-      <Button asChild variant="link" className="self-start px-0">
-        <Link to="/customers/duplicates">Aynı numaralı müşterileri birleştir</Link>
-      </Button>
+      <div className="flex flex-col items-start">
+        <Button asChild variant="link" className="px-0">
+          <Link to="/customers/duplicates">Aynı numaralı müşterileri birleştir</Link>
+        </Button>
+        <Button asChild variant="link" className="px-0">
+          <Link to="/customers/whatsapp">WhatsApp sohbeti aktar</Link>
+        </Button>
+      </div>
     </Page>
   )
 }

@@ -122,6 +122,7 @@ public class InteractionService {
 	/** History of a merged duplicate moves to the kept customer (#12). */
 	@org.springframework.context.event.EventListener
 	void onCustomerMerging(tr.com.yavuzduran.customer.CustomerMerging event) {
+		interactions.deleteImportedAlsoIn(event.fromCustomerId(), event.intoCustomerId());
 		interactions.moveToCustomer(event.fromCustomerId(), event.intoCustomerId());
 	}
 

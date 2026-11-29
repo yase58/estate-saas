@@ -20,6 +20,10 @@ class DescriptionBlocks {
 		this.zone = properties.timezone();
 	}
 
+	ZoneId zone() {
+		return zone;
+	}
+
 	String block(InteractionSource source, Instant at, String text) {
 		return block(label(source), at, text);
 	}
@@ -29,7 +33,7 @@ class DescriptionBlocks {
 		return block(label(source) + " düzeltildi", at, text);
 	}
 
-	private String block(String label, Instant at, String text) {
+	String block(String label, Instant at, String text) {
 		return "[" + FORMAT.format(at.atZone(zone)) + ", " + label + "] " + text.strip();
 	}
 
