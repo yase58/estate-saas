@@ -5,6 +5,33 @@
     "version" : "v1"
   },
   "paths" : {
+    "/analytics" : {
+      "get" : {
+        "operationId" : "analytics",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "agentUserId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AnalyticsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "analytics-controller" ]
+      }
+    },
     "/audit" : {
       "get" : {
         "operationId" : "list_9",
@@ -3527,6 +3554,76 @@
         },
         "required" : [ "later", "overdue", "today", "todayTasks", "tomorrow" ]
       },
+      "AgentStatsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "contacted30" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "contacts30" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "customers" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "followUps30" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "hot" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "overdue" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "contacted30", "contacts30", "customers", "followUps30", "hot", "name", "overdue", "userId" ]
+      },
+      "AnalyticsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "agents" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AgentStatsResponse"
+            }
+          },
+          "budgets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CountResponse"
+            }
+          },
+          "pool" : {
+            "$ref" : "#/components/schemas/PoolStatsResponse"
+          },
+          "projects" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CountResponse"
+            }
+          },
+          "temperatures" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CountResponse"
+            }
+          }
+        },
+        "required" : [ "agents", "budgets", "pool", "projects", "temperatures" ]
+      },
       "AuditEventResponse" : {
         "type" : "object",
         "properties" : {
@@ -3878,6 +3975,19 @@
           }
         },
         "required" : [ "days", "fullName", "id", "lastContactAt", "phone", "temperature" ]
+      },
+      "CountResponse" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "key" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "count", "key" ]
       },
       "CreateOfficeRequest" : {
         "type" : "object",
@@ -5306,6 +5416,36 @@
           }
         },
         "required" : [ "agentUserId", "createdAt", "customerId", "customerName", "id", "inquiryId", "listing", "reasons", "score", "status", "suggestedAction", "updatedAt" ]
+      },
+      "PoolStatsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "poolMatches" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pooledInquiries" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pooledListings" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "requestsAccepted" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "requestsReceived" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "requestsSent" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "poolMatches", "pooledInquiries", "pooledListings", "requestsAccepted", "requestsReceived", "requestsSent" ]
       },
       "ProjectDescriptionRequest" : {
         "type" : "object",

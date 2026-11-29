@@ -58,8 +58,11 @@ public class PoolService {
 
 	private final InquiryService inquiries;
 
+	private final tr.com.yavuzduran.audit.AuditService audit;
+
 	PoolService(JdbcTemplate jdbc, LocationService locations, UserService users, TenantService tenants,
-			ListingService listings, InquiryService inquiries) {
+			ListingService listings, InquiryService inquiries, tr.com.yavuzduran.audit.AuditService audit) {
+		this.audit = audit;
 		this.jdbc = jdbc;
 		this.locations = locations;
 		this.users = users;
@@ -222,6 +225,8 @@ public class PoolService {
 		var me = users.findForAuth(user.userId()).orElseThrow();
 		String cleanNote = note == null || note.isBlank() ? null : note.strip();
 		if (accept) {
+			audit.record(user, tr.com.yavuzduran.audit.AuditAction.CONTACT_SHARED, request.subjectType(),
+					request.subjectId(), request.requesterOffice() + ", " + request.requesterName());
 			jdbc.update("update contact_requests set status = 'ACCEPTED', responder_name = ?, responder_email = ?, "
 					+ "responder_office = ?, response_note = ?, responded_at = now(), updated_at = now() "
 					+ "where id = ? and status = 'PENDING'", me.getFullName(), me.getEmail(),

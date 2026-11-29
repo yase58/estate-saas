@@ -39,7 +39,11 @@ public class ContactImportService {
 
 	private final TransactionTemplate tx;
 
-	ContactImportService(CustomerService customers, PhoneNumbers phones, TransactionTemplate tx) {
+	private final tr.com.yavuzduran.audit.AuditService audit;
+
+	ContactImportService(CustomerService customers, PhoneNumbers phones, TransactionTemplate tx,
+			tr.com.yavuzduran.audit.AuditService audit) {
+		this.audit = audit;
 		this.customers = customers;
 		this.phones = phones;
 		this.tx = tx;
@@ -117,6 +121,10 @@ public class ContactImportService {
 				skipped++;
 				problems.add(label + ": " + ex.getMessage());
 			}
+		}
+		if (created + merged > 0) {
+			audit.record(user, tr.com.yavuzduran.audit.AuditAction.CONTACTS_IMPORTED, null, null,
+					created + " yeni, " + merged + " birleştirilen kişi");
 		}
 		return new ContactImportResponse(created, merged, skipped, problems);
 	}

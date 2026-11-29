@@ -52,9 +52,12 @@ class PlatformService {
 
 	private final tr.com.yavuzduran.tenant.TenantStatus status;
 
+	private final tr.com.yavuzduran.audit.AuditService audit;
+
 	PlatformService(JdbcTemplate jdbc, TenantService tenants, UserService users, AuthService auth, FileStorage storage,
 			TransactionTemplate tx, tr.com.yavuzduran.stt.MeteredTranscriber transcriber,
-			tr.com.yavuzduran.tenant.TenantStatus status) {
+			tr.com.yavuzduran.tenant.TenantStatus status, tr.com.yavuzduran.audit.AuditService audit) {
+		this.audit = audit;
 		this.transcriber = transcriber;
 		this.status = status;
 		this.jdbc = jdbc;
@@ -123,6 +126,8 @@ class PlatformService {
 			var tenant = tenants.current();
 			boolean deactivated = tenant.isActive() && !o.active();
 			tenant.configure(o.name().strip(), o.active(), o.plan(), o.maxUsers(), o.maxStorageMb(), o.maxSttMinutes());
+			audit.recordOperator(tr.com.yavuzduran.audit.AuditAction.OFFICE_CHANGED, null, null,
+					"Paket " + o.plan() + (o.active() ? "" : ", ofis kapatıldı"));
 			if (deactivated) {
 				// logged-in users are out at their next token refresh at the latest
 				auth.revokeAllSessionsOfCurrentOffice();
@@ -143,7 +148,10 @@ class PlatformService {
 		String password = temporaryPassword();
 		var user = TenantContext.call(officeId, () -> tx.execute(s -> {
 			requireCustomerOffice();
-			return UserResponse.of(users.create(request.email(), request.fullName().strip(), request.role(), password));
+			var created = UserResponse.of(users.create(request.email(), request.fullName().strip(), request.role(), password));
+			audit.recordOperator(tr.com.yavuzduran.audit.AuditAction.USER_CREATED, "USER", created.id(),
+					created.fullName() + ", " + created.role());
+			return created;
 		}));
 		return new InvitedUserResponse(user, password);
 	}
@@ -152,7 +160,10 @@ class PlatformService {
 		return TenantContext.call(officeId,
 				() -> tx.execute(s -> {
 					requireCustomerOffice();
-					return UserResponse.of(users.update(userId, fullName.strip(), role, active));
+					var updated = UserResponse.of(users.update(userId, fullName.strip(), role, active));
+					audit.recordOperator(tr.com.yavuzduran.audit.AuditAction.USER_CHANGED, "USER", userId,
+							updated.fullName() + ", " + updated.role() + (updated.active() ? "" : ", pasif"));
+					return updated;
 				}));
 	}
 
@@ -161,6 +172,8 @@ class PlatformService {
 		return TenantContext.call(officeId, () -> tx.execute(s -> {
 			requireCustomerOffice();
 			users.resetPassword(userId, password);
+			audit.recordOperator(tr.com.yavuzduran.audit.AuditAction.PASSWORD_RESET, "USER", userId,
+					users.get(userId).getFullName());
 			return new InvitedUserResponse(UserResponse.of(users.get(userId)), password);
 		}));
 	}

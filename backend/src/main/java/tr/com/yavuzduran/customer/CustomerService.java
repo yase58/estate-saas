@@ -51,8 +51,12 @@ public class CustomerService {
 
 	private final ProjectService projects;
 
+	private final tr.com.yavuzduran.audit.AuditService audit;
+
 	CustomerService(CustomerRepository customers, CustomerSearch search, UserService users, PhoneNumbers phones,
-			ApplicationEventPublisher events, ProjectService projects) {
+			ApplicationEventPublisher events, ProjectService projects,
+			@org.springframework.context.annotation.Lazy tr.com.yavuzduran.audit.AuditService audit) {
+		this.audit = audit;
 		this.projects = projects;
 		this.customers = customers;
 		this.search = search;
@@ -245,6 +249,8 @@ public class CustomerService {
 			keep.replaceDescription(current.isBlank() ? block : current.stripTrailing() + "\n\n" + block);
 		}
 		events.publishEvent(new CustomerDeleting(duplicateId));
+		audit.record(user, tr.com.yavuzduran.audit.AuditAction.CUSTOMERS_MERGED, "CUSTOMER", keepId,
+				duplicate.getFullName() + " → " + keep.getFullName());
 		customers.delete(duplicate);
 		customers.flush();
 		return toResponse(keep, ownerNames());
@@ -254,6 +260,8 @@ public class CustomerService {
 	public void delete(CurrentUser user, UUID id) {
 		var customer = visible(user, id);
 		events.publishEvent(new CustomerDeleting(id));
+		audit.record(user, tr.com.yavuzduran.audit.AuditAction.CUSTOMER_DELETED, "CUSTOMER", id,
+				customer.getFullName());
 		customers.delete(customer);
 	}
 

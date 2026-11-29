@@ -39,8 +39,11 @@ public class WhatsAppImportService {
 
 	private final AppProperties properties;
 
+	private final tr.com.yavuzduran.audit.AuditService audit;
+
 	WhatsAppImportService(CustomerService customers, VoiceNoteService voiceNotes, PhoneNumbers phones,
-			AppProperties properties) {
+			AppProperties properties, tr.com.yavuzduran.audit.AuditService audit) {
+		this.audit = audit;
 		this.customers = customers;
 		this.voiceNotes = voiceNotes;
 		this.phones = phones;
@@ -110,6 +113,10 @@ public class WhatsAppImportService {
 		}
 		var result = voiceNotes.importChat(user, customerId, InteractionSource.WHATSAPP, external,
 				"WhatsApp içe aktarımı");
+		if (result.imported() > 0) {
+			audit.record(user, tr.com.yavuzduran.audit.AuditAction.CHAT_IMPORTED, "CUSTOMER", customerId,
+					result.imported() + " WhatsApp mesajı");
+		}
 		return new WhatsAppImportResponse(result.imported(), result.alreadyThere(), result.voiceMessages());
 	}
 
