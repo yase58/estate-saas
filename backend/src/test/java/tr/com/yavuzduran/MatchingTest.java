@@ -153,6 +153,87 @@ class MatchingTest {
 			.andExpect(jsonPath("$", hasSize(1)));
 	}
 
+	@Test
+	void anActedOnMatchKeepsItsStateWhenItDropsOutAndReturns() throws Exception {
+		inquiry(agent, "OPEN");
+		String id = listing(otherAgent, "Gidip gelen", "SALE", ANKARA, CANKAYA, 9_000_000, 150, "3+1", true);
+		String match = JsonPath.read(mvc.perform(get("/matches").cookie(agent.accessCookie()))
+			.andReturn().getResponse().getContentAsString(), "$[0].id");
+		mvc.perform(put("/matches/" + match + "/status").with(xsrf()).cookie(agent.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"DISMISSED\"}")).andExpect(status().isOk());
+		update(otherAgent, id, "Gidip gelen", 12_000_000, true);
+		mvc.perform(get("/matches").param("status", "DISMISSED").cookie(agent.accessCookie()))
+			.andExpect(jsonPath("$", hasSize(0)));
+		update(otherAgent, id, "Gidip gelen", 9_000_000, true);
+		mvc.perform(get("/matches").cookie(agent.accessCookie())).andExpect(jsonPath("$", hasSize(0)));
+		mvc.perform(get("/matches").param("status", "DISMISSED").cookie(agent.accessCookie()))
+			.andExpect(jsonPath("$[*].id", contains(match)));
+	}
+
+	@Test
+	void otherOfficesNeverTakePartInMatching() throws Exception {
+		inquiry(agent, "OPEN");
+		listing(outsider, "Rakibin ilanı", "SALE", ANKARA, CANKAYA, 8_000_000, 140, "3+1", true);
+		String outsiderCustomer = JsonPath.read(mvc.perform(post("/customers").with(xsrf())
+			.cookie(outsider.accessCookie()).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"fullName\":\"Rakip Müşteri\",\"temperature\":\"HOT\",\"score\":80}"))
+			.andReturn().getResponse().getContentAsString(), "$.id");
+		mvc.perform(post("/inquiries").with(xsrf()).cookie(outsider.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON).content(inquiryBody("OPEN").replace(customer, outsiderCustomer)))
+			.andExpect(status().isCreated());
+		listing(otherAgent, "Bizim ilan", "SALE", ANKARA, CANKAYA, 8_000_000, 140, "3+1", true);
+		mvc.perform(get("/matches").cookie(admin.accessCookie()))
+			.andExpect(jsonPath("$[*].listingTitle", contains("Bizim ilan")));
+		mvc.perform(get("/matches").cookie(outsider.accessCookie()))
+			.andExpect(jsonPath("$[*].listingTitle", contains("Rakibin ilanı")))
+			.andExpect(jsonPath("$[*].customerName", contains("Rakip Müşteri")));
+	}
+
+	@Test
+	void theListingsAgentCannotLearnAboutOtherAgentsCustomers() throws Exception {
+		inquiry(agent, "OPEN");
+		String id = listing(otherAgent, "Benim ilanım", "SALE", ANKARA, CANKAYA, 8_000_000, 140, "3+1", true);
+		mvc.perform(get("/matches").param("listingId", id).cookie(otherAgent.accessCookie()))
+			.andExpect(jsonPath("$", hasSize(0)));
+		mvc.perform(get("/matches").param("q", "zeynep").cookie(otherAgent.accessCookie()))
+			.andExpect(jsonPath("$", hasSize(0)));
+		String match = JsonPath.read(mvc.perform(get("/matches").cookie(admin.accessCookie()))
+			.andReturn().getResponse().getContentAsString(), "$[0].id");
+		mvc.perform(put("/matches/" + match + "/status").with(xsrf()).cookie(admin.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"CONTACTED\"}")).andExpect(status().isOk());
+		// the customer moves to the listing's agent: the match moves with it
+		mvc.perform(put("/customers/" + customer).with(xsrf()).cookie(admin.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"fullName\":\"Zeynep Arayan\",\"phone\":\"05321234567\",\"temperature\":\"HOT\",\"score\":80,"
+					+ "\"ownerUserId\":\"" + otherAgent.id() + "\"}")).andExpect(status().isOk());
+		mvc.perform(get("/matches").cookie(agent.accessCookie())).andExpect(jsonPath("$", hasSize(0)));
+		mvc.perform(put("/matches/" + match + "/status").with(xsrf()).cookie(agent.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"NEW\"}")).andExpect(status().isNotFound());
+		mvc.perform(get("/matches").cookie(otherAgent.accessCookie()))
+			.andExpect(jsonPath("$[*].id", contains(match)))
+			.andExpect(jsonPath("$[0].status").value("CONTACTED"));
+	}
+
+	@Test
+	void pausedOrDeletedListingsAndDeletedInquiriesLeaveNoMatches() throws Exception {
+		String inquiry = inquiry(agent, "OPEN");
+		String paused = listing(otherAgent, "Duraklatılan", "SALE", ANKARA, CANKAYA, 8_000_000, 140, "3+1", true);
+		String deleted = listing(otherAgent, "Silinen", "SALE", ANKARA, CANKAYA, 8_100_000, 140, "3+1", true);
+		mvc.perform(get("/matches").cookie(agent.accessCookie())).andExpect(jsonPath("$", hasSize(2)));
+		mvc.perform(put("/listings/" + paused).with(xsrf()).cookie(otherAgent.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(listingBody("Duraklatılan", "SALE", ANKARA, CANKAYA, 8_000_000, 140, "3+1", true)
+				.replace("\"ACTIVE\"", "\"PASSIVE\""))).andExpect(status().isOk());
+		mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/listings/" + deleted)
+			.with(xsrf()).cookie(otherAgent.accessCookie())).andExpect(status().isNoContent());
+		mvc.perform(get("/matches").cookie(agent.accessCookie())).andExpect(jsonPath("$", hasSize(0)));
+		listing(otherAgent, "Yeni", "SALE", ANKARA, CANKAYA, 8_000_000, 140, "3+1", true);
+		mvc.perform(get("/matches").cookie(agent.accessCookie())).andExpect(jsonPath("$", hasSize(1)));
+		mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/inquiries/" + inquiry)
+			.with(xsrf()).cookie(agent.accessCookie())).andExpect(status().isNoContent());
+		mvc.perform(get("/matches").cookie(admin.accessCookie())).andExpect(jsonPath("$", hasSize(0)));
+	}
+
 	private String listing(TestUser user, String title, String deal, int province, Integer district, long price,
 			int area, String rooms, boolean mortgage) throws Exception {
 		return JsonPath.read(mvc.perform(post("/listings").with(xsrf())

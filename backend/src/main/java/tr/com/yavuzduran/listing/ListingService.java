@@ -114,7 +114,7 @@ public class ListingService {
 	/** For matching (#11): every listing of the office with this status. */
 	@Transactional(readOnly = true)
 	public List<Listing> withStatus(ListingStatus status) {
-		return search.search(new ListingFilter(null, null, null, status, null, null, null), 0, 10_000).items();
+		return listings.findByStatus(status);
 	}
 
 	@Transactional

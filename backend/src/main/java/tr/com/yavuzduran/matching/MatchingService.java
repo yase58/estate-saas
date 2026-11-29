@@ -10,9 +10,15 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import org.springframework.context.event.EventListener;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import tr.com.yavuzduran.auth.CurrentUser;
 import tr.com.yavuzduran.common.NotFoundException;
@@ -53,10 +59,17 @@ public class MatchingService {
 
 	private final LocationService locations;
 
+	private static final Logger log = LoggerFactory.getLogger(MatchingService.class);
+
 	private final UserService users;
 
+	private final TransactionTemplate tx;
+
 	MatchingService(MatchRepository matches, InquiryService inquiries, ListingService listings,
-			CustomerService customers, LocationService locations, UserService users) {
+			CustomerService customers, LocationService locations, UserService users, TransactionTemplate tx) {
+		// after commit the old transaction's resources are still bound: always start a new one
+		this.tx = new TransactionTemplate(tx.getTransactionManager());
+		this.tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
 		this.matches = matches;
 		this.inquiries = inquiries;
 		this.listings = listings;
@@ -65,10 +78,22 @@ public class MatchingService {
 		this.users = users;
 	}
 
-	@EventListener
-	@Transactional
+	/**
+	 * Runs after the save committed, in its own transaction: it sees what other requests committed meanwhile, and a
+	 * failure here never undoes the agent's save. A clash with a parallel recalculation is retried once.
+	 */
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 	public void onInquirySaved(InquirySaved event) {
-		var inquiry = inquiries.find(event.inquiryId()).orElse(null);
+		retryOnce(() -> tx.executeWithoutResult(s -> recalculateInquiry(event.inquiryId())));
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+	public void onListingSaved(ListingSaved event) {
+		retryOnce(() -> tx.executeWithoutResult(s -> recalculateListing(event.listingId())));
+	}
+
+	void recalculateInquiry(UUID inquiryId) {
+		var inquiry = inquiries.find(inquiryId).orElse(null);
 		if (inquiry == null) {
 			return;
 		}
@@ -76,23 +101,52 @@ public class MatchingService {
 		for (Listing listing : listings.withStatus(ListingStatus.ACTIVE)) {
 			apply(existing.remove(listing.getId()), inquiry, listing);
 		}
-		matches.deleteAll(existing.values());
+		existing.values().forEach(this::drop);
 	}
 
-	@EventListener
-	@Transactional
-	public void onListingSaved(ListingSaved event) {
-		var listing = listings.get(event.listingId());
+	void recalculateListing(UUID listingId) {
+		var listing = listings.getAll(List.of(listingId)).stream().findFirst().orElse(null);
+		if (listing == null) {
+			return;
+		}
 		var existing = byOther(matches.findByListingId(listing.getId()), Match::getInquiryId);
 		for (Inquiry inquiry : inquiries.allOpen()) {
 			apply(existing.remove(inquiry.getId()), inquiry, listing);
 		}
-		matches.deleteAll(existing.values());
+		existing.values().forEach(this::drop);
+	}
+
+	private static void retryOnce(Runnable work) {
+		try {
+			work.run();
+		}
+		catch (DataIntegrityViolationException ex) {
+			log.info("Match recalculation clashed with a parallel one, retrying", ex);
+			try {
+				work.run();
+			}
+			catch (RuntimeException again) {
+				log.warn("Match recalculation failed; the next save recalculates", again);
+			}
+		}
+		catch (RuntimeException ex) {
+			log.warn("Match recalculation failed; the next save recalculates", ex);
+		}
+	}
+
+	/** A pair that no longer matches: forgotten if untouched, kept inactive if the agent acted on it. */
+	private void drop(Match match) {
+		if (match.getStatus() == MatchStatus.NEW) {
+			matches.delete(match);
+		}
+		else {
+			match.deactivate();
+		}
 	}
 
 	@Transactional(readOnly = true)
 	public List<MatchResponse> list(CurrentUser user, MatchFilter filter) {
-		var all = matches.findAllByOrderByScoreDescUpdatedAtDesc()
+		var all = matches.findByActiveTrueOrderByScoreDescUpdatedAtDesc()
 			.stream()
 			.filter(m -> filter.inquiryId() == null || m.getInquiryId().equals(filter.inquiryId()))
 			.filter(m -> filter.listingId() == null || m.getListingId().equals(filter.listingId()))
@@ -113,7 +167,9 @@ public class MatchingService {
 
 	@Transactional
 	public MatchResponse changeStatus(CurrentUser user, UUID id, MatchStatus status) {
-		var match = matches.findById(id).orElseThrow(() -> new NotFoundException("Eşleşme bulunamadı"));
+		var match = matches.findById(id)
+			.filter(Match::isActive)
+			.orElseThrow(() -> new NotFoundException("Eşleşme bulunamadı"));
 		var response = responses(user, List.of(match));
 		if (response.isEmpty()) {
 			throw new NotFoundException("Eşleşme bulunamadı");
@@ -126,7 +182,7 @@ public class MatchingService {
 		var result = MatchingEngine.score(inquiry, listing).filter(r -> r.score() >= MatchingEngine.THRESHOLD);
 		if (result.isEmpty()) {
 			if (current != null) {
-				matches.delete(current);
+				drop(current);
 			}
 			return;
 		}

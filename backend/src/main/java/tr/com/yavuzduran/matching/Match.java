@@ -36,6 +36,9 @@ public class Match extends TenantEntity {
 	@Column(nullable = false)
 	private MatchStatus status = MatchStatus.NEW;
 
+	@Column(nullable = false)
+	private boolean active = true;
+
 	protected Match() {
 	}
 
@@ -64,9 +67,18 @@ public class Match extends TenantEntity {
 		return status;
 	}
 
+	public boolean isActive() {
+		return active;
+	}
+
 	void rescore(int score, List<String> reasons) {
 		this.score = (short) score;
 		this.reasons = new ArrayList<>(reasons);
+		this.active = true;
+	}
+
+	void deactivate() {
+		this.active = false;
 	}
 
 	void changeStatus(MatchStatus status) {

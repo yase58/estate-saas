@@ -11,6 +11,6 @@ interface MatchRepository extends JpaRepository<Match, UUID> {
 
 	List<Match> findByListingId(UUID listingId);
 
-	List<Match> findAllByOrderByScoreDescUpdatedAtDesc();
+	List<Match> findByActiveTrueOrderByScoreDescUpdatedAtDesc();
 
 }
