@@ -91,6 +91,24 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/briefing" : {
+      "get" : {
+        "operationId" : "briefing",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BriefingResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "briefing-controller" ]
+      }
+    },
     "/customers" : {
       "get" : {
         "operationId" : "list_5",
@@ -1737,6 +1755,50 @@
         "tags" : [ "match-controller" ]
       }
     },
+    "/office/settings" : {
+      "get" : {
+        "operationId" : "settings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfficeSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "office-usage-controller" ]
+      },
+      "put" : {
+        "operationId" : "changeSettings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OfficeSettings"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfficeSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "office-usage-controller" ]
+      }
+    },
     "/office/usage" : {
       "get" : {
         "operationId" : "usage",
@@ -2737,6 +2799,94 @@
         "tags" : [ "pitch-controller" ]
       }
     },
+    "/push" : {
+      "get" : {
+        "operationId" : "status",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PushStatusResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "push-controller" ]
+      }
+    },
+    "/push/subscriptions" : {
+      "delete" : {
+        "operationId" : "unsubscribe",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "endpoint",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PushStatusResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "push-controller" ]
+      },
+      "post" : {
+        "operationId" : "subscribe",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PushSubscriptionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PushStatusResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "push-controller" ]
+      }
+    },
+    "/push/test" : {
+      "post" : {
+        "operationId" : "test",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PushStatusResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "push-controller" ]
+      }
+    },
     "/tasks" : {
       "post" : {
         "operationId" : "create_1",
@@ -3213,6 +3363,53 @@
         },
         "required" : [ "later", "overdue", "today", "todayTasks", "tomorrow" ]
       },
+      "BriefingResponse" : {
+        "type" : "object",
+        "properties" : {
+          "cooling" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CoolingCustomerResponse"
+            }
+          },
+          "coolingAfterDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "newMatches" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MatchResponse"
+            }
+          },
+          "newPoolMatches" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PoolMatchResponse"
+            }
+          },
+          "overdue" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TaskResponse"
+            }
+          },
+          "today" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TaskResponse"
+            }
+          }
+        },
+        "required" : [ "cooling", "coolingAfterDays", "date", "empty", "newMatches", "newPoolMatches", "overdue", "today" ]
+      },
       "Candidate" : {
         "type" : "object",
         "properties" : {
@@ -3450,6 +3647,34 @@
           }
         },
         "required" : [ "createdAt", "id", "incoming", "message", "requesterEmail", "requesterName", "requesterOffice", "respondedAt", "responderEmail", "responderName", "responderOffice", "responseNote", "status", "subjectId", "subjectTitle", "subjectType" ]
+      },
+      "CoolingCustomerResponse" : {
+        "type" : "object",
+        "properties" : {
+          "days" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lastContactAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "phone" : {
+            "type" : [ "string", "null" ]
+          },
+          "temperature" : {
+            "type" : "string",
+            "enum" : [ "COLD", "WARM", "HOT", "POSITIVE", "PASSIVE" ]
+          }
+        },
+        "required" : [ "days", "fullName", "id", "lastContactAt", "phone", "temperature" ]
       },
       "CreateOfficeRequest" : {
         "type" : "object",
@@ -4600,6 +4825,17 @@
         },
         "required" : [ "active", "activeUsers", "createdAt", "id", "maxStorageMb", "maxSttMinutes", "maxUsers", "name", "plan", "storageMb", "sttMinutesThisMonth" ]
       },
+      "OfficeSettings" : {
+        "type" : "object",
+        "properties" : {
+          "coolingAlertDays" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 90,
+            "minimum" : 1
+          }
+        }
+      },
       "Participant" : {
         "type" : "object",
         "properties" : {
@@ -5013,6 +5249,41 @@
           }
         },
         "required" : [ "category", "createdAt", "deliveryDate", "description", "highlights", "id", "images", "location", "name", "paymentPlan", "priceMax", "priceMin", "roomTypes", "updatedAt" ]
+      },
+      "PushStatusResponse" : {
+        "type" : "object",
+        "properties" : {
+          "devices" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "publicKey" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "devices", "publicKey" ]
+      },
+      "PushSubscriptionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "auth" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "endpoint" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "pattern" : "https://.+"
+          },
+          "p256dh" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "auth", "endpoint", "p256dh" ]
       },
       "ResetPasswordRequest" : {
         "type" : "object",

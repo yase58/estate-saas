@@ -15,7 +15,19 @@ public record AppProperties(
 		@DefaultValue("./storage") Path storageDir,
 		@DefaultValue Auth auth,
 		@DefaultValue Bootstrap bootstrap,
-		@DefaultValue("90") int audioRetentionDays) {
+		@DefaultValue("90") int audioRetentionDays,
+		@DefaultValue Push push) {
+
+	/**
+	 * Web Push (#18). Without keys, a VAPID key pair is generated once and kept in the storage directory.
+	 *
+	 * @param vapidPublicKey  base64url, uncompressed P-256 point (65 bytes)
+	 * @param vapidPrivateKey base64url, PKCS#8
+	 * @param subject         contact for push services, e.g. {@code mailto:ops@example.com}
+	 */
+	public record Push(String vapidPublicKey, String vapidPrivateKey,
+			@DefaultValue("mailto:noreply@example.com") String subject) {
+	}
 
 	/**
 	 * @param jwtSecret       Base64-encoded HMAC secret, at least 256 bits

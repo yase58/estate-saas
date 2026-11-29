@@ -70,6 +70,10 @@ jobrunr:
 app:
   timezone: Europe/Istanbul
   audio-retention-days: 90
+  push:
+    vapid-public-key: ${APP_PUSH_VAPID_PUBLIC_KEY:}
+    vapid-private-key: ${APP_PUSH_VAPID_PRIVATE_KEY:}
+    subject: ${APP_PUSH_SUBJECT:mailto:noreply@example.com}
   stt:
     # production: large-v3-turbo (quantized) on the models volume, downloaded on first use (ADR-0007)
     model-path: ${APP_STT_MODEL_PATH:/data/models/ggml-large-v3-turbo-q5_0.bin}

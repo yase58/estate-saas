@@ -19,6 +19,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 import { officeUsageQuery, planLabel } from '@/features/platform/api'
 import { UsageMeters } from '@/features/platform/usage-meters'
 
@@ -52,6 +54,7 @@ function TeamPage() {
   return (
     <Page title="Ekip" action={<AddMemberDialog />}>
       <OfficeUsage />
+      <CoolingSetting />
       {isPending ? (
         <Skeleton className="h-40" />
       ) : (
@@ -116,6 +119,59 @@ function OfficeUsage() {
         <Badge variant="secondary">{planLabel[data.plan as keyof typeof planLabel]}</Badge>
       </div>
       <UsageMeters office={data} />
+    </section>
+  )
+}
+
+/** After how many days without contact a hot customer gets an automatic follow-up (morning briefing). */
+function CoolingSetting() {
+  const queryClient = useQueryClient()
+  const { data } = useQuery({
+    queryKey: ['office', 'settings'],
+    queryFn: async () => (await api.GET('/office/settings')).data ?? null,
+  })
+  const [draft, setDraft] = useState<string | null>(null)
+  if (!data) return null
+  const value = draft ?? String(data.coolingAlertDays)
+  const days = Number(value)
+  const valid = Number.isInteger(days) && days >= 1 && days <= 90
+
+  async function save() {
+    const { data: saved, error } = await api.PUT('/office/settings', { body: { coolingAlertDays: days } })
+    if (!saved) {
+      toast.error(problemMessage(error, 'Kaydedilemedi.'))
+      return
+    }
+    setDraft(null)
+    await queryClient.invalidateQueries({ queryKey: ['office', 'settings'] })
+    await queryClient.invalidateQueries({ queryKey: ['briefing'] })
+    toast.success('Kaydedildi')
+  }
+
+  return (
+    <section className="flex flex-col gap-3 rounded-xl border bg-card p-4" aria-label="Soğuyan müşteri uyarısı">
+      <Field>
+        <FieldLabel htmlFor="cooling-days">Soğuyan müşteri uyarısı</FieldLabel>
+        <div className="flex gap-2">
+          <Input
+            id="cooling-days"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={90}
+            className="w-24"
+            value={value}
+            aria-invalid={!valid}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          <Button variant="outline" onClick={() => void save()} disabled={!valid || draft == null}>
+            Kaydet
+          </Button>
+        </div>
+        <FieldDescription>
+          Sıcak ve olumlu müşteri bu kadar gün aranmazsa danışmanına sabah otomatik takip görevi açılır.
+        </FieldDescription>
+      </Field>
     </section>
   )
 }

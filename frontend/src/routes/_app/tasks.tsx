@@ -7,6 +7,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/
 import { Skeleton } from '@/components/ui/skeleton'
 import { agendaQuery, type Task } from '@/features/tasks/api'
 import { TaskRow } from '@/features/tasks/task-row'
+import { BriefingCard } from '@/features/briefing/briefing-card'
 
 export const Route = createFileRoute('/_app/tasks')({
   component: TasksPage,
@@ -32,6 +33,7 @@ function TasksPage() {
 
   return (
     <Page title="Görevler">
+      <BriefingCard />
       {empty ? (
         <Empty>
           <EmptyHeader>

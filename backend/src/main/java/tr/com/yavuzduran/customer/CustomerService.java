@@ -364,4 +364,16 @@ public class CustomerService {
 		return value == null || value.isBlank() ? null : value.trim();
 	}
 
+	/**
+	 * Hot and positive customers not contacted since {@code cutoff} (#18). Office-wide for jobs ({@code user} null),
+	 * otherwise the ones the user sees.
+	 */
+	@Transactional(readOnly = true)
+	public List<Customer> cooling(CurrentUser user, Instant cutoff) {
+		return customers.findCooling(cutoff)
+			.stream()
+			.filter(c -> user == null || user.isOfficeAdmin() || c.getOwnerUserId().equals(user.userId()))
+			.toList();
+	}
+
 }

@@ -68,4 +68,9 @@ public class TenantService {
 		return Ids.newId();
 	}
 
+	@Transactional
+	public void changeCoolingAlertDays(int days) {
+		current().changeCoolingAlertDays(days);
+	}
+
 }

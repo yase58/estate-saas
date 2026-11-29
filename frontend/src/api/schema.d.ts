@@ -84,6 +84,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/briefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["briefing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/customers": {
         parameters: {
             query?: never;
@@ -612,6 +628,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/office/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings"];
+        put: operations["changeSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/office/usage": {
         parameters: {
             query?: never;
@@ -980,6 +1012,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/push/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["subscribe"];
+        delete: operations["unsubscribe"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/push/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks": {
         parameters: {
             query?: never;
@@ -1168,6 +1248,18 @@ export interface components {
             todayTasks: components["schemas"]["TaskResponse"][];
             tomorrow: components["schemas"]["TaskResponse"][];
         };
+        BriefingResponse: {
+            cooling: components["schemas"]["CoolingCustomerResponse"][];
+            /** Format: int32 */
+            coolingAfterDays: number;
+            /** Format: date */
+            date: string;
+            empty: boolean;
+            newMatches: components["schemas"]["MatchResponse"][];
+            newPoolMatches: components["schemas"]["PoolMatchResponse"][];
+            overdue: components["schemas"]["TaskResponse"][];
+            today: components["schemas"]["TaskResponse"][];
+        };
         Candidate: {
             /** Format: uuid */
             customerId?: string;
@@ -1246,6 +1338,18 @@ export interface components {
             subjectId: string;
             subjectTitle: string;
             subjectType: string;
+        };
+        CoolingCustomerResponse: {
+            /** Format: int64 */
+            days: number;
+            fullName: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            lastContactAt: string | null;
+            phone: string | null;
+            /** @enum {string} */
+            temperature: "COLD" | "WARM" | "HOT" | "POSITIVE" | "PASSIVE";
         };
         CreateOfficeRequest: {
             /** Format: email */
@@ -1652,6 +1756,10 @@ export interface components {
             /** Format: int64 */
             sttMinutesThisMonth: number;
         };
+        OfficeSettings: {
+            /** Format: int32 */
+            coolingAlertDays?: number;
+        };
         Participant: {
             /** Format: int32 */
             messageCount?: number;
@@ -1803,6 +1911,16 @@ export interface components {
             roomTypes: string[];
             /** Format: date-time */
             updatedAt: string;
+        };
+        PushStatusResponse: {
+            /** Format: int32 */
+            devices: number;
+            publicKey: string;
+        };
+        PushSubscriptionRequest: {
+            auth: string;
+            endpoint: string;
+            p256dh: string;
         };
         ResetPasswordRequest: {
             password: string;
@@ -2000,6 +2118,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MeResponse"];
+                };
+            };
+        };
+    };
+    briefing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BriefingResponse"];
                 };
             };
         };
@@ -3107,6 +3245,50 @@ export interface operations {
             };
         };
     };
+    settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OfficeSettings"];
+                };
+            };
+        };
+    };
+    changeSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfficeSettings"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OfficeSettings"];
+                };
+            };
+        };
+    };
     usage: {
         parameters: {
             query?: never;
@@ -3853,6 +4035,92 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PitchResponse"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PushStatusResponse"];
+                };
+            };
+        };
+    };
+    subscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PushStatusResponse"];
+                };
+            };
+        };
+    };
+    unsubscribe: {
+        parameters: {
+            query: {
+                endpoint: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PushStatusResponse"];
+                };
+            };
+        };
+    };
+    test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PushStatusResponse"];
                 };
             };
         };

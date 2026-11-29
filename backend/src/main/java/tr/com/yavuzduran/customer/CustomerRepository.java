@@ -14,6 +14,12 @@ interface CustomerRepository extends JpaRepository<Customer, UUID> {
 
 	List<Customer> findByPhone(String phone);
 
+	/** HOT/POSITIVE customers whose last contact (or creation, if never contacted) is before the cutoff. */
+	@Query("select c from Customer c where c.temperature in (tr.com.yavuzduran.customer.Temperature.HOT, "
+			+ "tr.com.yavuzduran.customer.Temperature.POSITIVE) and coalesce(c.lastContactAt, c.createdAt) < :cutoff "
+			+ "order by coalesce(c.lastContactAt, c.createdAt)")
+	List<Customer> findCooling(java.time.Instant cutoff);
+
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select c from Customer c where c.id = :id")
 	Optional<Customer> findLockedById(UUID id);

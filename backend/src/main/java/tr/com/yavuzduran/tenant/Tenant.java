@@ -34,6 +34,9 @@ public class Tenant extends BaseEntity {
 	@Column(name = "max_stt_minutes")
 	private Integer maxSttMinutes;
 
+	@Column(name = "cooling_alert_days", nullable = false)
+	private int coolingAlertDays = 7;
+
 	protected Tenant() {
 	}
 
@@ -87,6 +90,15 @@ public class Tenant extends BaseEntity {
 		this.maxUsers = maxUsers;
 		this.maxStorageMb = maxStorageMb;
 		this.maxSttMinutes = maxSttMinutes;
+	}
+
+	public int getCoolingAlertDays() {
+		return coolingAlertDays;
+	}
+
+	/** Office setting, changed by the office admin (#18). */
+	public void changeCoolingAlertDays(int days) {
+		this.coolingAlertDays = days;
 	}
 
 }

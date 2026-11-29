@@ -30,6 +30,11 @@ declare module '@tanstack/react-router' {
   }
 }
 
+// installable PWA and Web Push (#18); the worker does no caching
+if ('serviceWorker' in navigator) {
+  void navigator.serviceWorker.register('/sw.js').catch(() => undefined)
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>

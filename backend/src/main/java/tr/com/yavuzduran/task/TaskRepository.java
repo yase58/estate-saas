@@ -17,4 +17,6 @@ interface TaskRepository extends JpaRepository<Task, UUID> {
 
 	List<Task> findByCustomerId(UUID customerId);
 
+	boolean existsByCustomerIdAndDoneAtIsNull(UUID customerId);
+
 }

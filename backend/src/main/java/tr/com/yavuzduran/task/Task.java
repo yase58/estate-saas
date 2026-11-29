@@ -31,6 +31,10 @@ public class Task extends TenantEntity {
 	@Column(name = "done_at")
 	private Instant doneAt;
 
+	/** Created by the cooling-customer alert (#18), not by a person. */
+	@Column(nullable = false, updatable = false)
+	private boolean auto;
+
 	protected Task() {
 	}
 
@@ -40,6 +44,16 @@ public class Task extends TenantEntity {
 		this.title = title;
 		this.notes = notes;
 		this.dueAt = dueAt;
+	}
+
+	static Task automatic(UUID customerId, UUID assigneeUserId, String title, Instant dueAt) {
+		var task = new Task(customerId, assigneeUserId, title, null, dueAt);
+		task.auto = true;
+		return task;
+	}
+
+	public boolean isAuto() {
+		return auto;
 	}
 
 	public UUID getCustomerId() {

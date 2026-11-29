@@ -158,4 +158,25 @@ public class TaskService {
 		return value == null || value.isBlank() ? null : value.strip();
 	}
 
+	/**
+	 * Cooling-customer alert (#18): a follow-up due today for every hot or positive customer of the office not
+	 * contacted for the office's number of days, unless the customer already has an open task. Job body, runs in
+	 * the office's tenant; returns how many were created.
+	 */
+	@Transactional
+	public int createCoolingFollowUps(int days) {
+		Instant now = clock.instant();
+		Instant due = LocalDate.now(clock).atTime(10, 0).atZone(clock.getZone()).toInstant();
+		int created = 0;
+		for (Customer c : customers.cooling(null, now.minus(java.time.Duration.ofDays(days)))) {
+			if (tasks.existsByCustomerIdAndDoneAtIsNull(c.getId())) {
+				continue;
+			}
+			tasks.save(Task.automatic(c.getId(), c.getOwnerUserId(),
+					"Soğumadan arayın: " + days + " gündür görüşülmedi", due.isBefore(now) ? now : due));
+			created++;
+		}
+		return created;
+	}
+
 }
