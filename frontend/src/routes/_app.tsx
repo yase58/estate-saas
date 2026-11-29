@@ -5,6 +5,7 @@ import {
   CalendarCheckIcon,
   ContactIcon,
   FileTextIcon,
+  HandshakeIcon,
   HomeIcon,
   LayersIcon,
   SearchCheckIcon,
@@ -38,7 +39,7 @@ export const Route = createFileRoute('/_app')({
 })
 
 type NavItem = {
-  to: '/customers' | '/note' | '/tasks' | '/listings' | '/inquiries' | '/projects' | '/team' | '/templates'
+  to: '/customers' | '/note' | '/tasks' | '/matches' | '/listings' | '/inquiries' | '/projects' | '/team' | '/templates'
   label: string
   icon: LucideIcon
   adminOnly?: boolean
@@ -52,6 +53,7 @@ const NAV: NavItem[] = [
   { to: '/customers', label: 'Müşteriler', icon: ContactIcon, tab: true },
   { to: '/note', label: 'Not', icon: MicIcon, tab: true },
   { to: '/tasks', label: 'Görevler', icon: CalendarCheckIcon, tab: true },
+  { to: '/matches', label: 'Eşleşmeler', icon: HandshakeIcon, tab: true },
   { to: '/listings', label: 'İlanlar', icon: HomeIcon, portfolio: true },
   { to: '/inquiries', label: 'Talepler', icon: SearchCheckIcon, portfolio: true },
   { to: '/projects', label: 'Projeler', icon: Building2Icon, portfolio: true },

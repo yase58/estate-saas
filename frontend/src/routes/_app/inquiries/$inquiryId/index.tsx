@@ -20,6 +20,7 @@ import { formatBudget } from '@/features/customers/format'
 import { inquiryQuery } from '@/features/inquiries/api'
 import { formatAreaRange, inquiryStatusLabel } from '@/features/inquiries/format'
 import { dealTypeLabel, propertyTypeLabel } from '@/features/listings/format'
+import { SubjectMatches } from '@/features/matches/subject-matches'
 import { SubjectDescription } from '@/features/voice/subject-description'
 import { SubjectVoiceNotes } from '@/features/voice/subject-voice-notes'
 
@@ -110,6 +111,8 @@ function InquiryPage() {
           </div>
         )}
       </dl>
+
+      <SubjectMatches inquiryId={i.id} />
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Talebi anlatın</h2>

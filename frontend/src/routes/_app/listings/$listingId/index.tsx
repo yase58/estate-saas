@@ -29,6 +29,7 @@ import {
   listingStatusLabel,
   propertyTypeLabel,
 } from '@/features/listings/format'
+import { SubjectMatches } from '@/features/matches/subject-matches'
 import { SubjectDescription } from '@/features/voice/subject-description'
 import { SubjectVoiceNotes } from '@/features/voice/subject-voice-notes'
 
@@ -123,6 +124,8 @@ function ListingPage() {
           </div>
         )}
       </dl>
+
+      <SubjectMatches listingId={l.id} />
 
       {(l.contactName || l.contactPhone || l.source) && (
         <section className="flex flex-col gap-2 rounded-xl border p-4">

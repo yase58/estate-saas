@@ -468,6 +468,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_7"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/matches/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changeStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/pitch-templates": {
         parameters: {
             query?: never;
@@ -1094,6 +1126,38 @@ export interface components {
         LoginRequest: {
             email: string;
             password: string;
+        };
+        MatchResponse: {
+            agentName: string | null;
+            /** Format: uuid */
+            agentUserId: string;
+            /** Format: uuid */
+            customerId: string;
+            customerName: string;
+            customerPhone: string | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            inquiryId: string;
+            listingCoverUrl: string | null;
+            /** Format: uuid */
+            listingId: string;
+            listingPrice: number | null;
+            listingSummary: string;
+            listingTitle: string;
+            reasons: string[];
+            /** Format: int32 */
+            score: number;
+            /** @enum {string} */
+            status: "NEW" | "CONTACTED" | "DISMISSED";
+            /** @enum {string} */
+            suggestedAction: "CALL" | "SEND_LISTING" | "NONE";
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        MatchStatusRequest: {
+            /** @enum {string} */
+            status: "NEW" | "CONTACTED" | "DISMISSED";
         };
         MeResponse: {
             email: string;
@@ -2232,6 +2296,60 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["LocationResponse"][];
+                };
+            };
+        };
+    };
+    list_7: {
+        parameters: {
+            query?: {
+                q?: string;
+                customerId?: string;
+                agent?: string;
+                inquiryId?: string;
+                listingId?: string;
+                minScore?: number;
+                status?: "NEW" | "CONTACTED" | "DISMISSED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MatchResponse"][];
+                };
+            };
+        };
+    };
+    changeStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MatchResponse"];
                 };
             };
         };
