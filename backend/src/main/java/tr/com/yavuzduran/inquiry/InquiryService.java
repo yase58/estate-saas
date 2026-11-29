@@ -160,8 +160,8 @@ public class InquiryService {
 	/** Inquiries of a merged duplicate move to the kept customer and its agent (#12). */
 	@EventListener
 	void onCustomerMerging(tr.com.yavuzduran.customer.CustomerMerging event) {
-		inquiries.findLockedByCustomerId(event.fromCustomerId());
-		inquiries.moveToCustomer(event.fromCustomerId(), event.intoCustomerId(), event.intoOwnerUserId());
+		inquiries.findLockedByCustomerId(event.fromCustomerId())
+			.forEach(i -> i.moveToCustomer(event.intoCustomerId(), event.intoOwnerUserId()));
 	}
 
 	/**

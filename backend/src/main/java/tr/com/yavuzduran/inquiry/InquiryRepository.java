@@ -8,7 +8,6 @@ import jakarta.persistence.LockModeType;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 interface InquiryRepository extends JpaRepository<Inquiry, UUID> {
@@ -29,8 +28,5 @@ interface InquiryRepository extends JpaRepository<Inquiry, UUID> {
 
 	List<Inquiry> findByStatus(InquiryStatus status);
 
-	@Modifying(flushAutomatically = true)
-	@Query("update Inquiry i set i.customerId = :into, i.ownerUserId = :owner where i.customerId = :from")
-	int moveToCustomer(UUID from, UUID into, UUID owner);
 
 }

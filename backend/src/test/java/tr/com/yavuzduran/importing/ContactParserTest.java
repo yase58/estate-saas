@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -72,6 +73,68 @@ class ContactParserTest {
 		var rows = ContactParser.parse("kisiler.xlsx", bytes.toByteArray());
 		assertThat(rows).containsExactly(new ContactRow("Can Demir", "5321234567", null),
 				new ContactRow(null, "0555 000 11 22", null));
+	}
+
+
+	@Test
+	void xlsxHostileCellsDoNotBlowUp() throws Exception {
+		String sheet = "<worksheet><sheetData>"
+				+ "<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>Ad</t></is></c>"
+				+ "<c r=\"B1\" t=\"inlineStr\"><is><t>Telefon</t></is></c></row>"
+				+ "<row r=\"2\"><c r=\"A2\" t=\"s\"><v>99</v></c><c r=\"B2\"><v>1E400000000</v></c>"
+				+ "<c r=\"XFD2\"><v>1</v></c><c r=\"ZZZZZZZ2\"><v>1</v></c></row>"
+				+ "<row r=\"3\"><c r=\"A3\" t=\"s\"><v>x</v></c><c r=\"B3\"><v>05321112233</v></c></row>"
+				+ "</sheetData></worksheet>";
+		var rows = ContactParser.xlsx(zip(Map.of("xl/worksheets/sheet1.xml", sheet)));
+		assertThat(rows).hasSize(3);
+		assertThat(rows.get(1)).containsExactly("", "1E400000000");
+		assertThat(rows.get(2)).containsExactly("", "5321112233");
+	}
+
+	@Test
+	void xlsxStopsAtTheRowLimitWhileReading() throws Exception {
+		var sheet = new StringBuilder("<worksheet><sheetData>");
+		for (int i = 0; i < ContactParser.MAX_ROWS + 5; i++) {
+			sheet.append("<row><c t=\"inlineStr\"><is><t>x</t></is></c></row>");
+		}
+		sheet.append("</sheetData></worksheet>");
+		byte[] file = zip(Map.of("xl/worksheets/sheet1.xml", sheet.toString()));
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> ContactParser.xlsx(file))
+			.isInstanceOf(tr.com.yavuzduran.common.BadRequestException.class);
+	}
+
+	@Test
+	void xlsxReadsTheFirstSheetInTabOrder() throws Exception {
+		String workbook = "<workbook xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
+				+ "<sheets><sheet name=\"Kişiler\" sheetId=\"2\" r:id=\"rId2\"/>"
+				+ "<sheet name=\"Eski\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>";
+		String rels = "<Relationships><Relationship Id=\"rId1\" Target=\"worksheets/sheet1.xml\"/>"
+				+ "<Relationship Id=\"rId2\" Target=\"worksheets/sheet2.xml\"/></Relationships>";
+		String old = "<worksheet><sheetData><row><c t=\"inlineStr\"><is><t>eski</t></is></c></row></sheetData></worksheet>";
+		String current = "<worksheet><sheetData><row><c t=\"inlineStr\"><is><t>yeni</t></is></c></row></sheetData></worksheet>";
+		var rows = ContactParser.xlsx(zip(Map.of("xl/workbook.xml", workbook, "xl/_rels/workbook.xml.rels", rels,
+				"xl/worksheets/sheet1.xml", old, "xl/worksheets/sheet2.xml", current)));
+		assertThat(rows).containsExactly(java.util.List.of("yeni"));
+	}
+
+	@Test
+	void numbersAndColumnRefs() {
+		assertThat(ContactParser.plainNumber("5.321234567E9")).isEqualTo("5321234567");
+		assertThat(ContactParser.plainNumber("1E-400000000")).isEqualTo("1E-400000000");
+		assertThat(ContactParser.column("C7")).isEqualTo(2);
+		assertThat(ContactParser.column("AA1")).isEqualTo(26);
+		assertThat(ContactParser.column("ABCD1")).isEqualTo(-1);
+	}
+
+	private static byte[] zip(Map<String, String> parts) throws Exception {
+		var bytes = new ByteArrayOutputStream();
+		try (var zip = new ZipOutputStream(bytes)) {
+			for (var e : parts.entrySet()) {
+				zip.putNextEntry(new ZipEntry(e.getKey()));
+				zip.write(e.getValue().getBytes(StandardCharsets.UTF_8));
+			}
+		}
+		return bytes.toByteArray();
 	}
 
 }

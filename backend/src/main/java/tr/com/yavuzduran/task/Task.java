@@ -76,6 +76,11 @@ public class Task extends TenantEntity {
 		this.dueAt = dueAt;
 	}
 
+	/** A merged duplicate's task now belongs to the kept customer. */
+	public void moveToCustomer(UUID customerId) {
+		this.customerId = customerId;
+	}
+
 	public void reassign(UUID assigneeUserId) {
 		this.assigneeUserId = assigneeUserId;
 	}

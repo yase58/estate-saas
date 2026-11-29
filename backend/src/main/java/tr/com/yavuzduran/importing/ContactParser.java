@@ -291,6 +291,9 @@ final class ContactParser {
 		return (int) s.chars().filter(x -> x == c).count();
 	}
 
+	/** Columns past this are ignored: a contact sheet never needs more, and a cell ref like XFD1 must not pad rows. */
+	static final int MAX_COLUMNS = 50;
+
 	static List<List<String>> xlsx(byte[] content) {
 		Map<String, byte[]> parts = new HashMap<>();
 		try (var zip = new ZipInputStream(new ByteArrayInputStream(content))) {
@@ -298,8 +301,9 @@ final class ContactParser {
 			long total = 0;
 			while ((entry = zip.getNextEntry()) != null) {
 				String n = entry.getName();
-				if (n.equals("xl/sharedStrings.xml") || n.equals("xl/worksheets/sheet1.xml")) {
-					byte[] data = zip.readNBytes(50 * 1024 * 1024);
+				if (n.equals("xl/sharedStrings.xml") || n.equals("xl/workbook.xml") || n.equals("xl/_rels/workbook.xml.rels")
+						|| (n.startsWith("xl/worksheets/") && n.endsWith(".xml") && n.indexOf('/', 14) < 0)) {
+					byte[] data = zip.readNBytes(50 * 1024 * 1024 + 1);
 					total += data.length;
 					if (total > 50L * 1024 * 1024) {
 						throw new BadRequestException("Excel dosyası çok büyük");
@@ -308,14 +312,14 @@ final class ContactParser {
 				}
 			}
 		}
-		catch (IOException ex) {
+		catch (IOException | IllegalArgumentException ex) {
 			throw new BadRequestException("Excel dosyası okunamadı");
 		}
-		byte[] sheet = parts.get("xl/worksheets/sheet1.xml");
-		if (sheet == null) {
-			throw new BadRequestException("Excel dosyasında sayfa bulunamadı");
-		}
 		try {
+			byte[] sheet = parts.get(firstSheet(parts));
+			if (sheet == null) {
+				throw new BadRequestException("Excel dosyasında sayfa bulunamadı");
+			}
 			List<String> shared = parts.containsKey("xl/sharedStrings.xml") ? sharedStrings(parts.get("xl/sharedStrings.xml"))
 					: List.of();
 			return sheet(sheet, shared);
@@ -323,6 +327,43 @@ final class ContactParser {
 		catch (XMLStreamException ex) {
 			throw new BadRequestException("Excel dosyası okunamadı");
 		}
+	}
+
+	/** The first sheet in tab order (workbook.xml), which is not always sheet1.xml. */
+	private static String firstSheet(Map<String, byte[]> parts) throws XMLStreamException {
+		String fallback = "xl/worksheets/sheet1.xml";
+		byte[] workbook = parts.get("xl/workbook.xml");
+		byte[] rels = parts.get("xl/_rels/workbook.xml.rels");
+		if (workbook == null || rels == null) {
+			return fallback;
+		}
+		String relId = null;
+		var r = reader(workbook);
+		while (r.hasNext() && relId == null) {
+			if (r.next() == XMLStreamConstants.START_ELEMENT && r.getLocalName().equals("sheet")) {
+				for (int i = 0; i < r.getAttributeCount(); i++) {
+					if (r.getAttributeLocalName(i).equals("id")) {
+						relId = r.getAttributeValue(i);
+					}
+				}
+			}
+		}
+		if (relId == null) {
+			return fallback;
+		}
+		r = reader(rels);
+		while (r.hasNext()) {
+			if (r.next() == XMLStreamConstants.START_ELEMENT && r.getLocalName().equals("Relationship")
+					&& relId.equals(r.getAttributeValue(null, "Id"))) {
+				String target = r.getAttributeValue(null, "Target");
+				if (target == null) {
+					return fallback;
+				}
+				String path = target.startsWith("/") ? target.substring(1) : "xl/" + target;
+				return parts.containsKey(path) ? path : fallback;
+			}
+		}
+		return fallback;
 	}
 
 	private static XMLStreamReader reader(byte[] xml) throws XMLStreamException {
@@ -381,44 +422,75 @@ final class ContactParser {
 			else if (ev == XMLStreamConstants.END_ELEMENT) {
 				if (r.getLocalName().equals("c") && row != null && value != null) {
 					String text = value.toString();
-					if ("s".equals(type) && !text.isEmpty()) {
-						int index = Integer.parseInt(text.trim());
-						text = index < shared.size() ? shared.get(index) : "";
+					if ("s".equals(type)) {
+						text = sharedString(shared, text);
 					}
 					else if (type == null || "n".equals(type)) {
 						text = plainNumber(text);
 					}
 					int col = ref == null ? row.size() : column(ref);
-					while (row.size() < col) {
-						row.add("");
+					if (col >= 0 && col < MAX_COLUMNS) {
+						while (row.size() < col) {
+							row.add("");
+						}
+						if (row.size() == col) {
+							row.add(text);
+						}
 					}
-					row.add(text);
 					value = null;
 				}
 				else if (r.getLocalName().equals("row") && row != null) {
 					rows.add(row);
 					row = null;
+					// header + MAX_ROWS contacts is enough to tell the caller the file is too big
+					if (rows.size() > MAX_ROWS + 1) {
+						throw new BadRequestException("Bir seferde en fazla " + MAX_ROWS + " kişi aktarılabilir");
+					}
 				}
 			}
 		}
 		return rows;
 	}
 
-	/** "5.32123456E9" -> "5321234560": phone numbers typed into Excel end up as numbers. */
-	private static String plainNumber(String text) {
+	private static String sharedString(List<String> shared, String text) {
 		try {
-			return new java.math.BigDecimal(text.trim()).toPlainString();
+			int index = Integer.parseInt(text.trim());
+			return index >= 0 && index < shared.size() ? shared.get(index) : "";
 		}
 		catch (NumberFormatException ex) {
+			return "";
+		}
+	}
+
+	/** "5.32123456E9" -> "5321234560": phone numbers typed into Excel end up as numbers. */
+	static String plainNumber(String text) {
+		String t = text.trim();
+		// a number cell can carry any exponent; only expand the sizes a phone number or amount can have
+		if (t.isEmpty() || t.length() > 30) {
+			return text;
+		}
+		try {
+			var number = new java.math.BigDecimal(t);
+			if (number.precision() - number.scale() > 20 || number.scale() > 20) {
+				return text;
+			}
+			return number.toPlainString();
+		}
+		catch (NumberFormatException | ArithmeticException ex) {
 			return text;
 		}
 	}
 
-	private static int column(String ref) {
+	/** Zero-based column of a cell ref ("C7" -> 2); -1 when the ref is not usable. */
+	static int column(String ref) {
 		int col = 0;
+		int letters = 0;
 		for (char c : ref.toCharArray()) {
-			if (!Character.isLetter(c)) {
+			if (c < 'A' || (c > 'Z' && c < 'a') || c > 'z') {
 				break;
+			}
+			if (++letters > 3) {
+				return -1;
 			}
 			col = col * 26 + (Character.toUpperCase(c) - 'A' + 1);
 		}
@@ -448,7 +520,7 @@ final class ContactParser {
 		try {
 			byte[] data = in.readNBytes((int) max + 1);
 			if (data.length > max) {
-				throw new BadRequestException("Dosya çok büyük (en fazla 5 MB)");
+				throw new BadRequestException("Dosya çok büyük (en fazla " + (max / 1024 / 1024) + " MB)");
 			}
 			return data;
 		}

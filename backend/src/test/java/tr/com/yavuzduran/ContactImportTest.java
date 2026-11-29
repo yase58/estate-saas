@@ -157,6 +157,70 @@ class ContactImportTest {
 	}
 
 	@Test
+	void mergeAcrossAgentsMovesOpenTasksAndFillsEmptyFields() throws Exception {
+		String keep = customer(agent, "Ayşe Kaya", "0532 444 33 22", "[]");
+		String dup = JsonPath.read(mvc.perform(post("/customers").with(xsrf())
+			.cookie(otherAgent.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"fullName\":\"Ayşe K.\",\"temperature\":\"HOT\",\"score\":80,\"budgetMin\":3000000,"
+					+ "\"budgetMax\":4000000,\"budgetNote\":\"Kredi onaylı\",\"description\":\"Bahçe istiyor\"}"))
+			.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+		mvc.perform(post("/tasks").with(xsrf())
+			.cookie(otherAgent.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"customerId\":\"" + dup + "\",\"title\":\"Geri ara\",\"dueAt\":\""
+					+ Instant.now().plusSeconds(3600) + "\"}")).andExpect(status().isCreated());
+
+		mvc.perform(post("/customers/" + keep + "/merge").with(xsrf())
+			.cookie(admin.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"duplicateId\":\"" + dup + "\"}"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.budgetMin").value(3000000))
+			.andExpect(jsonPath("$.budgetNote").value("Kredi onaylı"))
+			.andExpect(jsonPath("$.score").value(80))
+			.andExpect(jsonPath("$.description").value(org.hamcrest.Matchers.containsString("Ayşe K.")))
+			.andExpect(jsonPath("$.description").value(org.hamcrest.Matchers.containsString("Bahçe istiyor")));
+		// the open task went to the kept customer's agent; the previous agent keeps nothing about them
+		mvc.perform(get("/customers/" + keep + "/tasks").cookie(agent.accessCookie()))
+			.andExpect(jsonPath("$[*].title", contains("Geri ara")));
+		mvc.perform(get("/tasks/agenda").cookie(otherAgent.accessCookie()))
+			.andExpect(jsonPath("$..title", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("Geri ara"))));
+	}
+
+	@Test
+	void agentMergesOwnCustomersOnly() throws Exception {
+		String a = customer(agent, "Mert", "0532 123 00 11", "[]");
+		String b = customer(agent, "Mert Y.", null, "[]");
+		String foreign = customer(otherAgent, "Mert Başka", null, "[]");
+		mvc.perform(post("/customers/" + a + "/merge").with(xsrf())
+			.cookie(agent.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"duplicateId\":\"" + foreign + "\"}")).andExpect(status().isNotFound());
+		mvc.perform(post("/customers/" + a + "/merge").with(xsrf())
+			.cookie(agent.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"duplicateId\":\"" + b + "\"}")).andExpect(status().isOk());
+		mvc.perform(get("/customers/" + foreign).cookie(otherAgent.accessCookie())).andExpect(status().isOk());
+	}
+
+	@Test
+	void phoneCheckPrefersTheCallersOwnCustomer() throws Exception {
+		mvc.perform(post("/customers").with(xsrf())
+			.cookie(otherAgent.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"fullName\":\"Önce\",\"phone\":\"05329990011\",\"temperature\":\"WARM\",\"score\":50}"))
+			.andExpect(status().isCreated());
+		String mine = JsonPath.read(mvc.perform(post("/customers").param("allowDuplicatePhone", "true").with(xsrf())
+			.cookie(agent.accessCookie())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"fullName\":\"Benim\",\"phone\":\"05329990011\",\"temperature\":\"WARM\",\"score\":50}"))
+			.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+		mvc.perform(get("/customers/phone-check").param("phone", "0532 999 00 11").cookie(agent.accessCookie()))
+			.andExpect(jsonPath("$.customerId").value(mine));
+	}
+
+	@Test
 	void duplicatesListOnlyShowsWhatTheCallerSees() throws Exception {
 		customer(agent, "Bir", "0532 777 66 55", "[]");
 		customer(agent, "İki", null, "[]");

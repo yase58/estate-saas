@@ -151,7 +151,8 @@ public class CustomerService {
 	 */
 	@Transactional
 	public void appendSystemBlock(UUID customerId, String block) {
-		var c = customers.findById(customerId).orElseThrow(() -> new NotFoundException("Müşteri bulunamadı"));
+		// locked: two notes finishing at once (or a merge) must not lose each other's block
+		var c = customers.findLockedById(customerId).orElseThrow(() -> new NotFoundException("Müşteri bulunamadı"));
 		String current = c.getDescription();
 		c.replaceDescription(current.isBlank() ? block : current.stripTrailing() + "\n\n" + block);
 	}
@@ -207,26 +208,39 @@ public class CustomerService {
 		if (keepId.equals(duplicateId)) {
 			throw new BadRequestException("Bir müşteri kendisiyle birleştirilemez");
 		}
+		// both rows locked in id order, so two merges of the same pair cannot deadlock and nothing writes meanwhile
+		for (UUID id : keepId.compareTo(duplicateId) < 0 ? List.of(keepId, duplicateId) : List.of(duplicateId, keepId)) {
+			customers.findLockedById(id);
+		}
 		var keep = visible(user, keepId);
 		var duplicate = visible(user, duplicateId);
-		events.publishEvent(new CustomerMerging(duplicateId, keepId, keep.getOwnerUserId()));
+		events.publishEvent(new CustomerMerging(duplicateId, duplicate.getOwnerUserId(), keepId, keep.getOwnerUserId()));
 		var tags = new ArrayList<>(keep.getTags());
 		tags.addAll(duplicate.getTags());
 		keep.replaceTags(normalizeTags(tags).stream().limit(20).toList());
 		keep.fillEmail(duplicate.getEmail());
-		if (keep.getPhone() == null && duplicate.getPhone() != null) {
-			keep.updateDetails(keep.getFullName(), duplicate.getPhone(), keep.getEmail(), keep.getTemperature(),
-					keep.getScore(), keep.getBudgetMin(), keep.getBudgetMax(), keep.getBudgetNote(),
-					keep.getDescription());
+		// empty fields of the kept customer are filled; anything already written there stays
+		boolean noBudget = keep.getBudgetMin() == null && keep.getBudgetMax() == null;
+		String budgetNote = keep.getBudgetNote();
+		if (duplicate.getBudgetNote() != null && !duplicate.getBudgetNote().isBlank()) {
+			budgetNote = budgetNote == null || budgetNote.isBlank() ? duplicate.getBudgetNote()
+					: budgetNote.contains(duplicate.getBudgetNote()) ? budgetNote
+							: budgetNote.strip() + " / " + duplicate.getBudgetNote().strip();
 		}
+		keep.updateDetails(keep.getFullName(), keep.getPhone() == null ? duplicate.getPhone() : keep.getPhone(),
+				keep.getEmail(), keep.getTemperature(), Math.max(keep.getScore(), duplicate.getScore()),
+				noBudget ? duplicate.getBudgetMin() : keep.getBudgetMin(),
+				noBudget ? duplicate.getBudgetMax() : keep.getBudgetMax(), budgetNote, keep.getDescription());
 		if (keep.getSource() == null) {
 			keep.changeSource(duplicate.getSource());
 		}
 		if (duplicate.getLastContactAt() != null) {
 			keep.touchContact(duplicate.getLastContactAt());
 		}
-		if (!duplicate.getDescription().isBlank()) {
-			String block = mergedBlock + " " + duplicate.getDescription().strip();
+		String other = duplicate.getFullName().equalsIgnoreCase(keep.getFullName()) ? ""
+				: "Diğer kayıttaki ad: " + duplicate.getFullName() + "\n";
+		if (!duplicate.getDescription().isBlank() || !other.isEmpty()) {
+			String block = (mergedBlock + " " + other + duplicate.getDescription().strip()).strip();
 			String current = keep.getDescription();
 			keep.replaceDescription(current.isBlank() ? block : current.stripTrailing() + "\n\n" + block);
 		}
@@ -262,10 +276,12 @@ public class CustomerService {
 		if (phone == null) {
 			return new PhoneCheckResponse(null, false, null, null, null);
 		}
+		// a customer the caller sees wins, so an agent is offered a merge into their own record
 		var existing = customers.findByPhone(phone)
 			.stream()
 			.filter(c -> !c.getId().equals(excludeCustomerId))
-			.findFirst();
+			.min(java.util.Comparator.comparing(
+					(Customer c) -> !(user.isOfficeAdmin() || c.getOwnerUserId().equals(user.userId()))));
 		if (existing.isEmpty()) {
 			return new PhoneCheckResponse(phone, false, null, null, null);
 		}

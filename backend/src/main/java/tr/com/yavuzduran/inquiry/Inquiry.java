@@ -23,7 +23,7 @@ import tr.com.yavuzduran.tenant.TenantEntity;
 @Table(name = "inquiries")
 public class Inquiry extends TenantEntity {
 
-	@Column(name = "customer_id", nullable = false, updatable = false)
+	@Column(name = "customer_id", nullable = false)
 	private UUID customerId;
 
 	@Column(name = "owner_user_id", nullable = false)
@@ -154,6 +154,11 @@ public class Inquiry extends TenantEntity {
 
 	public String getDescription() {
 		return description;
+	}
+
+	void moveToCustomer(UUID customerId, UUID ownerUserId) {
+		this.customerId = customerId;
+		this.ownerUserId = ownerUserId;
 	}
 
 	void assignTo(UUID ownerUserId) {

@@ -103,12 +103,22 @@ public class TaskService {
 		return responses(user, open);
 	}
 
-	/** Open follow-ups move with the customer, so the previous agent keeps no tasks (or notes) about them. */
-	/** Tasks of a merged duplicate move to the kept customer (#12); assignees stay. */
+	/**
+	 * Tasks of a merged duplicate move to the kept customer (#12). Open ones of the duplicate's agent go to the kept
+	 * customer's agent, like a reassignment: the previous agent would keep tasks about a customer they cannot see.
+	 */
 	@EventListener
 	void onCustomerMerging(tr.com.yavuzduran.customer.CustomerMerging event) {
-		tasks.moveToCustomer(event.fromCustomerId(), event.intoCustomerId());
+		boolean otherAgent = !event.fromOwnerUserId().equals(event.intoOwnerUserId());
+		tasks.findByCustomerId(event.fromCustomerId()).forEach(t -> {
+			t.moveToCustomer(event.intoCustomerId());
+			if (otherAgent && t.getDoneAt() == null && t.getAssigneeUserId().equals(event.fromOwnerUserId())) {
+				t.reassign(event.intoOwnerUserId());
+			}
+		});
 	}
+
+	/** Open follow-ups move with the customer, so the previous agent keeps no tasks (or notes) about them. */
 
 	@EventListener
 	void onCustomerReassigned(CustomerReassigned event) {

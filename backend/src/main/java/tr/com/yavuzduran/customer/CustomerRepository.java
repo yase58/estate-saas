@@ -1,14 +1,22 @@
 package tr.com.yavuzduran.customer;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
+import jakarta.persistence.LockModeType;
+
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 interface CustomerRepository extends JpaRepository<Customer, UUID> {
 
 	List<Customer> findByPhone(String phone);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select c from Customer c where c.id = :id")
+	Optional<Customer> findLockedById(UUID id);
 
 	@Query("select c from Customer c where c.phone in (select d.phone from Customer d where d.phone is not null "
 			+ "group by d.phone having count(d) > 1) order by c.phone, c.createdAt")
