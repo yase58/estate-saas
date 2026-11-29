@@ -228,3 +228,8 @@ Browser recording -> upload -> Interaction (PENDING) -> background job
   isolation (RLS) and deletion/retention policies apply.
 * Sharing data in the pool is based on explicit rules/consent.
 * When Phase 6 is enabled, each office explicitly approves which data may be sent to an external AI service.
+
+
+
+
+platform@demo.local / platform12345.
